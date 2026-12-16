@@ -1,6 +1,7 @@
 """Render the Web app and package the Windows share edition."""
 import argparse
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -38,6 +39,25 @@ def edition_page(*, native=True):
     return page
 
 
+def copy_notices(destination):
+    """Keep licenses offline and point source-only links to the matching tag."""
+    shutil.copyfile(root / "LICENSE", destination / "LICENSE")
+    shutil.copytree(root / "LICENSES", destination / "LICENSES", dirs_exist_ok=True)
+
+    def source_link(match):
+        target = match.group(1)
+        if target == "LICENSE" or target.startswith(("LICENSES/", "https://")):
+            return match.group(0)
+        source = root / target
+        if not source.exists():
+            raise FileNotFoundError(target)
+        view = "tree" if source.is_dir() else "blob"
+        return f"](https://github.com/Yaaaaang520/Shiguang/{view}/v{version}/{target})"
+
+    notices = re.sub(r"\]\(([^)]+)\)", source_link, read(root / "THIRD_PARTY_NOTICES.md"))
+    (destination / "THIRD_PARTY_NOTICES.md").write_text(notices, encoding="utf-8", newline="\n")
+
+
 def windows(*, dev=False):
     from android.remote_deps import windows_resources
 
@@ -57,9 +77,7 @@ def windows(*, dev=False):
                  "preload.cjs", "renderer.js", "panel.html", "list-swipe.js", "app.css", "shiguang.ico"]:
         shutil.copyfile(root / "desktop" / name, project / "desktop" / name)
     shutil.copyfile(root / "updates/public.der", project / "desktop/public.der")
-    for notice in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
-        shutil.copyfile(root / notice, project / notice)
-    shutil.copytree(root / "LICENSES", project / "LICENSES", dirs_exist_ok=True)
+    copy_notices(project)
     vendor = root / "desktop/vendor"
     for local in ["manifest.json", *json.loads(read(vendor / "manifest.json")).values()]:
         dest = project / "desktop/vendor" / local
@@ -85,9 +103,7 @@ if __name__ == "__main__":
         destination = root / "output/web/index.html"
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(edition_page(native=False), encoding="utf-8", newline="\n")
-        for notice in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
-            shutil.copyfile(root / notice, destination.parent / notice)
-        shutil.copytree(root / "LICENSES", destination.parent / "LICENSES", dirs_exist_ok=True)
+        copy_notices(destination.parent)
         print(destination)
     else:
         subprocess.run(["node.exe", root / "node_modules/electron/install.js"], cwd=root, check=True)

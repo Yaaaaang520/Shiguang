@@ -8,6 +8,7 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from build import sdk, java, src, root, make_page, vendor, output, version, sign
+from editions import copy_notices
 from remote_deps import ensure_dependencies, cache, release_files
 from remote_flutter import assemble
 
@@ -129,9 +130,7 @@ def prepare(project):
         text = file.read_text('utf8')
         (sources / file.name).write_bytes(text.encode('utf8'))
     shutil.copyfile(src / 'remote/DshSessions.java', sources / 'DshSessions.java')
-    for notice in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
-        shutil.copyfile(root / notice, assets / notice)
-    shutil.copytree(root / 'LICENSES', assets / 'LICENSES', dirs_exist_ok=True)
+    copy_notices(assets)
     for client in ('dsh', 'codex'):
         shutil.copyfile(cache / client / 'LICENSE', assets / (client + '-LICENSE.txt'))
     with ZipFile(release_files / 'dsh-remote.apk') as dsh:
