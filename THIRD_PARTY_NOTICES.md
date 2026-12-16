@@ -1,0 +1,34 @@
+# 第三方组件与许可
+
+拾光分享版的原创代码采用 [GPL-3.0-only](LICENSE)。第三方作品保留各自的版权与许可。可在 [LICENSES](LICENSES/) 查阅随源码提供的许可文本。下表对应拾光 1.8.10。
+
+## 远程客户端与服务端
+
+| 上游 | 许可与作者 | 拾光中的使用和改动 |
+| --- | --- | --- |
+| [DSH Remote v0.9.3](https://github.com/Blank-not-black/dsh-Remote/tree/v0.9.3) | [MIT](LICENSES/dsh-remote-MIT.txt) © 2026 Blank | Windows 调用独立服务端，适配会话列表。Android 合入客户端，在构建副本上接入文件分享、会话手势并转换皮肤图片。 |
+| [Codex Remote v1.0.2](https://github.com/lunix1024/codex-remote/tree/v1.0.2) | [MIT](LICENSES/codex-remote-MIT.txt) © 2026 lunix1024 | Windows 调用独立服务端。两端使用 Flutter 客户端，重新编译界面，适配导航和会话操作。Android 加入文件分享。 |
+
+上游源码与发布文件的版本、下载地址和校验值见 [remote_deps.py](android/remote_deps.py)。Flutter 补丁和新界面位于 [android/remote](android/remote/)，Android 构建时的改动见 [remote_build.py](android/remote_build.py)。上游程序的 MIT 声明随安装包构建。用户自行安装的命令行工具和接入的模型服务各有使用条款。
+
+## 网页与文档处理
+
+浏览器按需加载组件，原生构建使用 [vendor.cjs](desktop/vendor.cjs) 下载并校验本地副本。
+
+| 组件 | 版本 | 许可 |
+| --- | --- | --- |
+| [CloudBase JS SDK](https://www.npmjs.com/package/@cloudbase/js-sdk/v/3.11.3) | 3.11.3 | [Apache-2.0](LICENSES/js-sdk-LICENSE.txt) |
+| [SheetJS xlsx](https://www.npmjs.com/package/xlsx/v/0.18.5) | 0.18.5 | [Apache-2.0](LICENSES/xlsx-LICENSE.txt) |
+| [Mammoth](https://www.npmjs.com/package/mammoth/v/1.9.1) | 1.9.1 | [BSD-2-Clause](LICENSES/mammoth-LICENSE.txt) |
+| [PDF.js](https://github.com/mozilla/pdf.js/tree/v3.11.174) | 3.11.174 | [Apache-2.0](LICENSES/pdfjs-dist-LICENSE.txt) |
+
+PDF.js 的资源另有声明，见 [CMaps](LICENSES/pdfjs-cmaps.txt)、[Foxit](LICENSES/pdfjs-Foxit.txt) 和 [Liberation](LICENSES/pdfjs-Liberation.txt)。
+
+## 运行时与构建工具
+
+- Windows 使用 [Electron 45.7.0](https://github.com/electron/electron/tree/v45.7.0)（[MIT](LICENSES/Electron.txt)）和 [electron-builder 26.18.0](https://github.com/electron-userland/electron-builder)（MIT）。Chromium 等组件的许可见运行时附带的 `LICENSES.chromium.html`。开发依赖明细见 [package-lock.json](package-lock.json)。
+- Codex Remote 客户端使用 [Flutter 3.47.0](https://github.com/flutter/flutter/tree/3.47.0)（[BSD-3-Clause](LICENSES/Flutter.txt)）。Dart 依赖版本取自上游 [pubspec.lock](https://github.com/lunix1024/codex-remote/blob/v1.0.2/APP/pubspec.lock)，Flutter 资源包含 `NOTICES.Z`。插件声明见 [flutter_secure_storage](LICENSES/flutter_secure_storage.txt)、[jni](LICENSES/jni.txt)、[jni_flutter](LICENSES/jni_flutter.txt)、[mobile_scanner](LICENSES/mobile_scanner.txt)、[shared_preferences_android](LICENSES/shared_preferences_android.txt)、[url_launcher_android](LICENSES/url_launcher_android.txt)。
+- DSH Remote 的 Capacitor 版本由上游 [package-lock.json](https://github.com/Blank-not-black/dsh-Remote/blob/v0.9.3/package-lock.json) 固定。MIT 声明见 [Android](LICENSES/cap-android.txt)、[App](LICENSES/cap-app.txt)、[Camera](LICENSES/cap-camera.txt)、[Local Notifications](LICENSES/cap-local-notifications.txt)。
+- Android 构建还会从 Maven 仓库获取 AndroidX、Cordova、Tink、Kotlin、Material、Ionic 摄像头库及扫码组件等。版本和来源见 [remote.gradle](android/remote.gradle)。Google ML Kit Barcode Scanning 17.3.0 受 [ML Kit 条款](https://developers.google.com/ml-kit/terms) 约束。分发包含这些组件的 APK 前，请按实际依赖和用途核对各自的许可及分发条件。
+
+重新分发时请随附适用的版权、许可和修改声明，并按 GPLv3 要求提供相应源码。构建过程中从上游下载的文件还可能带有组件自己的声明，应一并保留。
