@@ -1,9 +1,9 @@
 # 从源码构建拾光分享版
 
-## 获取 1.8.10
+## 获取 1.8.11
 
 ```sh
-git clone --branch v1.8.10 https://github.com/Yaaaaang520/Shiguang.git
+git clone --branch v1.8.11 https://github.com/Yaaaaang520/Shiguang.git
 cd Shiguang
 ```
 
@@ -47,18 +47,36 @@ npm.cmd run dist
 ```powershell
 $env:JAVA_HOME = 'C:\Dev\jdk-21'
 $env:ANDROID_HOME = 'C:\Dev\Android\Sdk'
-python -m pip install Pillow
+python -m pip install Pillow==13.0.0
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -ShareOnly
 ```
 
 脚本下载 Gradle 8.14.3、Flutter 3.47.0 和固定版本的上游项目。相关缓存位于 `%LOCALAPPDATA%\ShiguangBuild\modules`。Gradle 还会从 Google Maven、Maven Central 和 Flutter 下载依赖。首次运行需要为 Android SDK 接受相应许可。构建完成后检查 `output/android` 下的 APK 和签名验证输出。
 
-- 应用 ID 为 `com.shiji.shiguang.share`，1.8.10 对应 versionCode 28，最低 API 26。
+- 应用 ID 为 `com.shiji.shiguang.share`，1.8.11 对应 versionCode 29，最低 API 26。
 - 首次构建在 `%LOCALAPPDATA%\ShiguangBuild\share-local-signing` 生成本地签名材料。签名密码通过 Windows DPAPI 保存在当前账户下。请妥善保存密钥和恢复所需的信息。
 - Android 覆盖安装要求签名一致。自行构建的 APK 与已发布的分享版使用不同签名。切换前导出备份，建议用独立测试设备验证。
 - 两端默认检查现有分享版的签名更新。`updates/public.der` 是验证公钥。维护独立发行版时请自行配置应用 ID、更新源和验证公钥，避免官方更新覆盖自己的改动。
 
 ## 验证
+
+在项目根目录运行 `python -X utf8 scripts/check_release.py` 可检查版本、Web 和 SQL 生成结果，以及源码和分发文档链接。每次推送或提交 Pull Request 时 GitHub Actions 会执行这项检查。
+
+要核对已下载的完整发布文件，请先按 Windows 步骤安装 npm 开发依赖，并准备能读取 NSIS 的 7-Zip。将分发页的七个附件保存在同一目录，运行以下命令。它会验证两份清单的四个签名、文件摘要、配置指引，解包两端安装包并比对许可文件和验证公钥。
+
+```powershell
+python -X utf8 scripts/check_release.py --assets .\downloads --seven-zip 'C:\Program Files\7-Zip\7z.exe'
+```
+
+### 1.8.11 发布记录
+
+本版从提交 [8d9ceab](https://github.com/Yaaaaang520/Shiguang/commit/8d9ceab) 的独立检出构建。后续提交补充了文档、反馈模板和校验脚本。使用 Windows x64、Python 3.12.10、Pillow 13.0.0、Node.js 26.15.0、npm 11.21.3、JDK 21、Android SDK 36 和 Build Tools 36.0.0。构建复用了经摘要核验的 Remote 下载缓存。依赖版本及来源见[第三方声明](THIRD_PARTY_NOTICES.md)和锁文件。
+
+正式 APK 从同一份 Gradle 输出用发布证书签名。更新页面从 APK 的 `assets/index.html` 和 Windows 的 `desktop/page.cjs` 及对应界面资源生成。发布签名在维护环境执行。安装包摘要见 [README](README.md)。
+
+已验证最终 EXE 的 `resources/app.asar` 和 APK 的 `assets/` 都包含项目许可、集中声明和 23 份组件文件。Web、Android 窄屏模拟、Windows 实际应用已验证 AI 聊天焦点和草稿保留。Android 真机键盘、覆盖升级、真实云同步、在线 AI 与 Remote 配对仍待实测。
+
+### 手动检查
 
 1. 用新浏览器配置打开网页，确认进入本机空间。添加纯标题日志，编辑正文，刷新后用关键词查找。添加附件，检查正文和附件能分别打开。
 2. 建立多级标签。长按拖动、删除父标签、选择删除整组，再测试上移后同名的情况。刷新后核对日志和附件。
