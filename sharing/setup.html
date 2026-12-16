@@ -1,0 +1,35 @@
+<dialog id="space-dialog" aria-labelledby="space-title">
+  <div class="dialog-header">
+    <h2 id="space-title">自己的云空间</h2>
+    <button class="close-button" type="button" data-close aria-label="关闭"><span class="icon icon-close icon-plus"></span></button>
+  </div>
+  <div class="fields">
+    <p>分享版默认只保存到本机。同步使用你自己的腾讯云 CloudBase 额度。</p>
+    <details id="space-steps">
+      <summary>首次配置步骤与初始化脚本</summary>
+      <ol>
+        <li>在电脑浏览器打开 <b>tcb.cloud.tencent.com</b>，创建上海地域、支持 PostgreSQL 和云存储的环境。开通前核对套餐和费用。</li>
+        <li>在「身份认证 → 登录方式」启用用户名密码，关闭匿名登录和自行注册。在「用户管理」新建自己的用户，复制这名用户的用户 ID。</li>
+        <li>将用户 ID 填在下方，复制生成的脚本。在同一环境「PostgreSQL → SQL 编辑器」新建查询，粘贴全部内容，用管理员角色执行一次。脚本会创建数据表、私有附件桶和仅限此用户的权限。</li>
+      </ol>
+      <label class="field">用户 ID<input id="space-owner" autocomplete="off" placeholder="从用户管理复制，保留全部位数"></label>
+      <button class="button" id="space-copy" type="button">复制初始化 SQL</button>
+      <p id="copy-feedback" role="status"></p>
+      <textarea hidden readonly id="space-sql" aria-label="初始化脚本" rows="5"></textarea>
+      <ol start="4">
+        <li>在「身份认证 → 登录态配置」核对最大同时在线设备数。两台手机和一台电脑同时登录需要至少 3 个名额。</li>
+        <li>在「HTTP 网关 → 跨域设置」复制以 <b>.tcloudbaseapp.com</b> 结尾的默认域名。也可在「静态网站托管」查找。各台设备都填写同一域名，应用会自动识别环境 ID。</li>
+        <li>保存并重开后，在「账号与备份」登录刚建的用户。电脑新建一条日志，手机点「立即同步」核对。迁移本机数据时，在登录前先导出 .shiji 备份，再在云账号下导入一次。</li>
+      </ol>
+    </details>
+    <form class="fields" id="space-form">
+      <label class="field">CloudBase 默认域名 · 上海
+        <input id="space-domain" required inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="环境ID-数字.tcloudbaseapp.com">
+      </label>
+      <p class="field-hint" id="space-hint"></p>
+      <button type="submit" class="button button-primary">保存并重新打开</button>
+      <button id="space-reset" class="button" type="button">切回本机空间</button>
+    </form>
+    <p id="space-status" role="status"></p>
+  </div>
+</dialog>

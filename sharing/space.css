@@ -1,0 +1,20 @@
+#cloud-space { background: var(--tint); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+#cloud-space .button { margin-top: 10px; }
+#space-dialog { width: min(530px, calc(100% - 24px)); padding: 20px; }
+#space-dialog .fields, #space-dialog form, #space-dialog details { min-width: 0; }
+#space-dialog :is(input, textarea) { width: 100%; min-width: 0; }
+#space-dialog :is(p, li), #cloud-space p { font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+#space-dialog ol { padding-left: 20px; margin: 12px 0; }
+#space-dialog li + li { margin-top: 9px; }
+#space-dialog summary { cursor: pointer; font-weight: 650; color: var(--accent-hover); }
+#space-dialog details { padding: 14px; border-radius: 12px; background: var(--tint); }
+#space-copy { margin-top: 10px; }
+#space-dialog [role=status] { color: var(--accent-hover); }
+#space-dialog [role=status]:empty { display: none; }
+#space-dialog #space-status { color: #a2392c; }
+#space-dialog .dialog-header { margin-bottom: 14px; }
+.brand .edition-label { letter-spacing: 0; font-size: 12px; color: var(--accent-hover); }
+@media(max-width:440px) {
+  .brand .edition-label { display: none; }
+  #space-dialog { padding: 16px; }
+}

@@ -1,0 +1,104 @@
+<dialog id="desktop-dialog" aria-labelledby="desktop-heading">
+  <div class="dialog-header">
+    <h2 id="desktop-heading">桌面设置</h2>
+    <button class="close-button" type="button" data-close aria-label="关闭"><span class="icon icon-close icon-plus"></span></button>
+  </div>
+  <div class="desktop-settings">
+    <section id="desktop-agent">
+      <div class="desktop-agent-heading">
+        <h3>AI 会话</h3>
+        <button id="desktop-chat" type="button" class="ai-link">打开 AI 聊天</button>
+      </div>
+      <div class="desktop-agent-actions">
+        <button id="desktop-dsh" type="button" class="ai-link">DSH Remote · 网关</button>
+        <button id="desktop-codex-remote" type="button" class="ai-link" hidden>Codex Remote · 主机与客户端</button>
+      </div>
+    </section>
+    <section>
+      <label><input id="desktop-startup" type="checkbox"> 登录 Windows 时在托盘启动拾光</label>
+      <p>关闭窗口后，拾光会在系统托盘运行。右键单击托盘图标可退出。</p>
+      <p id="desktop-startup-error" role="status"></p>
+    </section>
+    <section>
+      <h3>账号与数据</h3>
+      <p>在「账号与备份」配置自己的云环境，登录后即可同步。旧版 HTML 的本地数据可通过「导出备份」生成 .shiji 文件，再到这里导入。</p>
+      <button class="ai-link" id="desktop-data">账号与备份</button>
+    </section>
+  </div>
+</dialog>
+<dialog id="codex-remote-dialog" aria-labelledby="codex-remote-heading">
+  <div class="dialog-header">
+    <h2 id="codex-remote-heading">Codex Remote</h2>
+    <button class="close-button" type="button" data-close aria-label="关闭"><span class="icon icon-close icon-plus"></span></button>
+  </div>
+  <div class="desktop-settings">
+    <section>
+      <h3>内置电脑端 · 让其他设备连接这台电脑</h3>
+      <p>启动后，在另一台电脑的拾光里选择「Codex Remote → 远程」并粘贴连接链接，手机可直接扫码。首次启动可能需要重启已登录的 Codex，请先完成手头的任务。</p>
+      <button class="button button-primary" id="codex-host-start" type="button">启动本机服务并查看二维码</button>
+    </section>
+    <section>
+      <h3>打开完整客户端</h3>
+      <p>在「主机管理」中添加或切换电脑。连接本机时，使用本机服务显示的端口和访问口令。</p>
+      <button class="button" id="codex-client-start" type="button">打开客户端</button>
+    </section>
+    <p id="codex-module-status" role="status">内置版本 1.0.2</p>
+  </div>
+</dialog>
+<dialog id="history-dialog" aria-labelledby="history-heading">
+  <div class="dialog-header">
+    <h2 id="history-heading">更新日志</h2>
+    <button class="close-button" type="button" data-close aria-label="关闭"><span class="icon icon-close icon-plus"></span></button>
+  </div>
+  <div class="release-head">
+    <div><strong>拾光分享版 <span id="desktop-version">1.8.10</span></strong><p>2026 年 12 月 16 日 · Windows</p></div>
+    <button type="button" id="history-order" class="button">从第一版看起</button>
+  </div>
+  <div class="update-row"><p id="update-state" role="status">启动时自动检查更新</p>
+    <button type="button" class="ai-link" id="check-update">检查更新</button>
+  </div>
+  <div id="release-list">
+    <section><h3>1.8.10 · 日志退出与标签删除</h3><p>退出日志时，页面向右侧收拢。待办页点击箭头展开或折叠，滑动可浏览内容。长按标签后松手可确认删除，继续拖动可调整层级。删除父标签时可保留子标签并上移一级，也可一并删除。日志和附件都会保留。</p></section>
+    <section><h3>1.8.9 · 列表收起和日志返回动画</h3><p>滑动列表松手后，面板会从当前位置继续滑出，短滑时回弹。退出新建或编辑日志时，页面向右滑出，露出下方列表。</p></section>
+    <section><h3>1.8.8 · 滑动收起列表</h3><p>左滑收起标签、AI 历史和 DSH 快捷访问侧栏。从顶部下滑关闭日志标签、附件和设置等弹窗。待办页上滑可折叠日历、待办列表、当天日程和空闲时段，点击箭头重新展开。</p></section>
+    <section><h3>1.8.7 · 拖动标签与自动保存</h3><p>长按标签拖到目标标签下，或拖到底部移到一级。移动时会带上子标签和关联日志。修改已有日志、待办时，停顿或返回即可自动保存。</p></section>
+    <section><h3>1.8.6 · 课程与待办提醒、全屏日志</h3><p>在设置里开启本机消息提醒，待办和课程可单独调整提前时间。电脑在屏幕顶部提醒，手机使用系统通知。日志编辑改为全屏，底部可选择标签和附件。</p></section>
+      <section><h3>1.8.5 · 置顶、模块管理与统一设置</h3><p>可置顶日志、待办和 AI 对话。设置收纳账号与备份、更新日志和模块开关，电脑端还可调整桌面设置。手机聊天界面更简洁，打开已有日志和待办时点输入框再编辑。</p></section>
+      <section><h3>1.8.4 · 三级标签与登录恢复</h3><p>日志列表左侧打开标签，支持三级分类、折叠和多选。升级后恢复有效登录，网络中断时自动重试。应用图标换为紫色渐变。</p></section>
+      <section><h3>1.8.3 · 个人简报与主动提醒</h3><p>AI 聊天新增简报与提醒，可查看当天和本周的授权资料，设置本机提醒。回答可以编辑后加入长期记忆，也可随时暂停记忆引用。</p></section>
+      <section><h3>1.8.2 · 操作预览与时间冲突检查</h3><p>在回答下打开操作预览，逐项确认新增、调整、完成或重新打开待办，也可整理为新日志。排程会核对已有日程和课程，冲突时可在预览中选择顺延时段。</p></section>
+      <section><h3>1.8.1 · 安卓 Remote 文件分享</h3><p>DSH Remote 的会话附件可点击「分享」，Codex Remote 可在附件预览中选择「分享或保存」。支持微信、QQ 和拾光 AI，转给 AI 的文件会先加入输入框。</p></section>
+      <section><h3>1.8.0 · 助手授权与日志附件</h3><p>AI 聊天可按本次对话或长期授权查询日历、待办、课表和日志。支持限定日期与日志标签，并可查看本轮资料。新建和编辑日志时，可移除刚添加的图片或文档。</p></section>
+      <section><h3>1.7.6 · 课表与文件导入</h3><p>课表在本机读取，支持跨页课程、分段周次与单双周。安卓选择文件时可从微信、QQ 或手机存储导入。</p></section>
+    <section><h3>1.7.5 · 聊天导入与电脑配对</h3><p>从「账号与备份」打开微信或 QQ，复制消息、选择文件或用安卓系统分享导入日志草稿。在「…」中查看两份配置说明并复制给对应的助手。Windows 可直接打开 DSH 配对页和内置 Codex Remote 电脑端。</p></section>
+    <section><h3>1.7.4 · 跨电脑连接</h3><p>在右上角「…」里分别管理 DSH 和 Codex 的主机。Windows 可选择本机或远程，安卓可扫码或添加电脑。配对后，从主导航继续上次的会话。</p></section>
+    <section><h3>1.7.3 · 待办与会话</h3><p>日历并入待办。月历和首项日程前的空闲时段可用箭头折叠。日志、待办、课表和 AI 聊天换用白紫渐变。从主导航分别打开 DSH 和 Codex 会话，右上角「…」可进入完整功能。Codex 对话列表铺满两侧和底部。</p></section>
+    <section><h3>1.7.2 · 账号登录</h3><p>登录中断时可重试恢复原账号。登录后会补查缺失的用户信息，登录失败时显示对应的处理建议和错误码。</p></section>
+    <section><h3>1.7.1 · 会话与登录恢复</h3><p>支持用原账号重新登录，保留待同步记录。对话历史从左侧打开。个人版将 DSH 和 Codex 会话放入 AI 聊天，其他工具集中在「更多」。移除旧版电脑直连和远程 PC。</p></section>
+    <section><h3>1.7.0 · 个人版内置远程助手</h3><p>个人版内置 DSH Remote 0.9.3 和 Codex Remote 1.0.2。电脑端可启动网关、主机和客户端，安卓端可直接进入两个客户端。原有 Harness、Codex 和远程 PC 入口均可继续使用。</p></section>
+    <section><h3>1.6.0 · DSH Remote 与更新提醒</h3><p>AI 聊天可打开 DSH Remote 控制台，继续 Harness 会话、处理审批和收发文件。发现新版时显示版本号与下载状态。更新前检查编辑和同步状态，启动时自动重试恢复登录。</p></section>
+    <section><h3>1.5.1 · 应用更新</h3><p>个人版通过腾讯云获取更新。两端会显示安装包下载状态。Windows 支持在下次检查时尝试续传，服务器仅提供完整文件时会重新下载。</p></section>
+    <section><h3>1.5.0 · 分享版自动更新</h3><p>Windows 和安卓分享版启动时自动从 GitHub 检查更新，本机模式也能使用。功能更新下载后重启生效，安装包升级会提示确认。</p></section>
+    <section><h3>1.4.2 · Codex 安装位置</h3><p>电脑端自动查找商店版、命令行版和 npm 安装的 Codex。可在「桌面设置」选择程序并记住位置，安装或移动后可重新检测。</p></section>
+    <section><h3>1.4.1 · Windows 助手识别</h3><p>自动查找 DeepSeek Harness，在桌面设置中可手动选择安装位置。只安装 Harness 的电脑也可开启远程接收。</p></section>
+    <section><h3>1.4.0 · 任务文件分享</h3><p>安卓端可将远程任务文件直接分享至微信或 QQ。电脑端可在桌面设置中配置 QQ 机器人，按类型和大小自动推送本轮新增文件。</p></section>
+    <section><h3>1.3.2 · 登录恢复</h3><p>登录信息失效时显示原账号登录入口。同步失败时也可直接重新登录，保留本机待同步的修改。</p></section>
+    <section><h3>1.3.1 · 连接与更新状态</h3><p>电脑在查询远程任务时一并查收连接申请，减少空闲时的云端请求。更新检查成功后显示检查时间。</p></section>
+    <section><h3>1.3.0 · 自动更新和免输码连接</h3><p>应用自动下载已签名的功能更新，重新打开时生效。在手机上选择同账号的电脑，电脑同意后可自动重连。</p></section>
+    <section><h3>1.2.0 · 远程任务与手机桌面</h3><p>加入实时任务通知、短指令加速和登录续期。日志可以只写标题。安卓新增今日待办桌面小组件，更新助手选择菜单和时间输入框布局。</p></section>
+    <section><h3>1.1.0 · 个人版和分享版</h3><p>个人版沿用原账号和数据。分享版独立安装，默认保存在本机，在「账号与备份」可配置自己的腾讯云空间。</p></section>
+    <section><h3>安卓客户端发布</h3><p>通过底部导航切换五个模块。用系统文件选择器添加资料和保存下载，支持离线记录、账号同步和远程连接电脑。</p></section>
+    <section><h3>桌面版发布</h3><p>将日志、日程、AI 聊天和 PC 助手合并成一个应用。启动时自动连接本机助手，关闭窗口后可在托盘继续接收任务，支持开机启动。</p></section>
+    <section><h3>手机远程控制电脑</h3><p>通过绑定码连接手机与电脑，指定接收目录和修改权限。手机可上传资料、查看进度、追加要求、停止任务、下载文件。电脑离线时任务可以排队。</p></section>
+    <section><h3>Codex 持久会话</h3><p>同一对话可以连续执行多轮任务，重启后可续接，也可选择临时会话。聊天中可查看命令、输出和文件变更，并在执行中补充指令。</p></section>
+    <section><h3>接入本机助手和文件索引</h3><p>在 AI 聊天中调用 Codex 和 DeepSeek Harness。支持浏览 C 盘、D 盘，选择工作目录和逐次授权写入。修正未修改的文件被列为本轮结果的问题。</p></section>
+    <section><h3>聊天记忆和资料引用</h3><p>添加个人偏好记忆和对话同步。按时间范围引用待办、课表，或选择一篇日志。支持将回答存为日志、转为日程，以及核验备份后清理过期任务。</p></section>
+    <section><h3>课表和日历分类</h3><p>增加学期、教学周和课程管理，支持拖入课表文件导入。日历用蓝色、青色和橙黄色分别标识任务、个人事项和生日。</p></section>
+    <section><h3>跨设备同步和备份</h3><p>加入腾讯云账号同步、附件按需下载和 .shiji 完整备份。可将聊天文本及文件手动导入拾记。</p></section>
+    <section><h3>待办清单</h3><p>按一天、一周、一个月、三个月查看互不重复的待办，还能在「全部」中统一浏览。</p></section>
+    <section><h3>AI 排程</h3><p>接入 DeepSeek，支持保存本机密钥，结合文字、图片和文档生成日程草稿。通过对话调整安排，确认后写入日历并关联附件。</p></section>
+    <section><h3>日志编辑和附件预览</h3><p>新增两行摘要和详情页直接编辑。文件与图片可以拖入，保留独立图标，点击后查看。逐步支持旧版 Word、DOCX、PDF、Excel、Markdown 和 HTML。</p></section>
+    <section><h3>日历和每日任务</h3><p>按日期创建任务并设置时间段，加入当天任务列表和 0 至 24 点时间轴。点击任务标题或时间块都能查看和编辑。</p></section>
+    <section><h3>第一版 · 拾记网页日志</h3><p>用标题、正文和标签记录日常，自动保存时间。支持关键词搜索、标签筛选、列表浏览和 Markdown 全量导出，电脑和手机浏览器均可使用。</p></section>
+  </div>
+</dialog>

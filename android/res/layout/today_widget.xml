@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/today_card" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/widget_heading" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="今日待办" android:textColor="#2A2043" android:textStyle="bold"
+            android:textSize="17sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/widget_new" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:paddingHorizontal="8dp" android:gravity="center" android:text="＋ 写日志" android:textStyle="bold"
+            android:textColor="#6243C5" android:textSize="14sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/widget_tasks" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:text="打开拾光查看今天的安排" android:textSize="14sp" android:textColor="#554A72"
+        android:lineSpacingExtra="5dp" android:ellipsize="end" android:maxLines="3" />
+</LinearLayout>

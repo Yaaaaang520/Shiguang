@@ -1,0 +1,52 @@
+{
+  "name": "shiguang-share",
+  "productName": "拾光分享版",
+  "version": "1.8.10",
+  "private": true,
+  "description": "拾光 · 日志、日历与个人助手",
+  "author": "拾光",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "python -X utf8 editions.py dev",
+    "dist": "python -X utf8 editions.py share",
+    "web": "python -X utf8 editions.py web"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.shiji.shiguang.share",
+    "electronDist": "node_modules/electron/dist",
+    "productName": "拾光分享版",
+    "directories": {
+      "output": "output/desktop"
+    },
+    "files": [
+      "desktop/**/*",
+      "!desktop/vendor.cjs",
+      "updates/public.der",
+      "index.html",
+      "LICENSE",
+      "LICENSES/**/*",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "win": {
+      "icon": "desktop/shiguang.ico",
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "拾光-${version}-安装包.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "拾光分享版",
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "license": "GPL-3.0-only"
+}

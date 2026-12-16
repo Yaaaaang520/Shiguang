@@ -1,0 +1,31 @@
+.desktop-link { padding: 8px 10px; font-size: 13px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); }
+.desktop-link:hover { color: var(--accent); background: var(--tint); }
+#history-dialog { width: min(670px, 92vw); }
+.update-row { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-top: 12px; }
+.update-row button { flex: none; min-height: 36px; font-size: 13px; }
+#desktop-dialog { width: min(530px, 92vw); }
+#codex-remote-dialog { width: min(470px, 92vw); }
+#codex-remote-dialog .button { margin-top: 12px; }
+#codex-remote-dialog #codex-module-status { padding-top: 8px; border-top: 1px solid var(--line); }
+.desktop-settings section { padding: 16px 0; border-top: 1px solid var(--line); }
+.desktop-settings section:last-child { padding-bottom: 0; }
+.desktop-settings input { accent-color: var(--accent); vertical-align: middle; }
+.desktop-settings h3, .desktop-settings label, #release-list h3 { font-size: 15px; font-weight: 650; }
+.desktop-settings p, #history-dialog p { color: var(--muted); line-height: 1.75; font-size: 13px; margin-top: 5px; white-space: pre-line; }
+.desktop-settings .ai-link { margin-top: 7px; padding-left: 0; }
+.desktop-agent-heading { display: flex; align-items: center; justify-content: space-between; }
+.desktop-agent-heading .ai-link { margin: 0; padding: 0; }
+.desktop-program { margin-top: 12px; padding: 12px 15px; background: var(--tint); border-radius: 12px; font-size: 14px; }
+.desktop-program p { overflow-wrap: anywhere; line-height: 1.55; }
+.desktop-program p[data-error=true] { color: #a2392c; }
+.desktop-agent-actions { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.desktop-agent-actions .ai-link { padding-block: 4px; }
+.release-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: var(--tint); border-radius: 14px; }
+.release-head strong { color: var(--accent-hover); font-size: 16px; }
+.release-head button { min-height: 36px; font-size: 13px; padding-inline: 11px; color: var(--accent-hover); }
+#release-list { margin-top: 20px; overflow-y: auto; max-height: 53dvh; padding: 3px 15px 0 8px; }
+#release-list section { border-left: 2px solid var(--line); padding: 0 0 20px 18px; position: relative; }
+#release-list section:last-child { padding-bottom: 0; }
+#release-list section::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: #c6b8e8; box-shadow: 0 0 0 4px white; }
+#release-list section:first-child::before { background: var(--accent); }
+#desktop-startup-error { color: #a2392c; }
