@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.der binary
+*.ico binary
+*.patch text eol=lf -whitespace
