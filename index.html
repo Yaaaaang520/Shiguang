@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7fc">
-  <meta name="shiguang-version" content="1.8.10">
+  <meta name="shiguang-version" content="1.8.11">
   <meta name="cloudbase-env" content="">
   <title>拾记 · 日志与待办</title>
   <style>
@@ -1515,7 +1515,7 @@
         <section class="assistant-panel">
           <header class="assistant-toolbar">
             <button type="button" class="ai-link" id="toggle-threads" aria-expanded="false" aria-controls="assistant-sidebar">历史</button>
-            <h2 id="thread-title">新对话</h2>
+            <h2 id="thread-title" tabindex="-1">新对话</h2>
             <button class="ai-link" type="button" id="assistant-access">授权</button>
             <button class="ai-link" type="button" id="manage-memory">记忆</button>
             <button class="ai-link" type="button" id="chat-key-settings">密钥</button>
@@ -4053,6 +4053,7 @@
       document.title = titles[currentView];
       if (currentView === "assistant") {
         refreshAssistant();
+        chatById("thread-title").focus({ preventScroll: true });
         queueSync(0);
       } else if (currentView !== "journal") refreshTasks();
     }
@@ -7409,7 +7410,7 @@
       toggleThreads(false);
       chatFeedback.textContent = "";
       refreshAssistant();
-      questionBox.focus();
+      chatById("thread-title").focus({ preventScroll: true });
     }
 
     function renderThreads() {
