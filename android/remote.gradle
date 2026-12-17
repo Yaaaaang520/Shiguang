@@ -51,7 +51,7 @@ subprojects { mod ->
         lint { checkReleaseBuilds false }
         sourceSets.main {
             if (mod.name == 'dsh') {
-                java.srcDir '../../dsh/android/app/src/main/java'
+                // The staged copy uses Shiguang's schedule channel for task results.
                 res.srcDir '../../dsh/android/app/src/main/res'
             } else if (mod.name != 'app') {
                 def subdir = mod.name == 'cap-android' ? 'capacitor' : 'android'

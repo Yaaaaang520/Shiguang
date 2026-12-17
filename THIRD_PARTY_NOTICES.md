@@ -1,6 +1,6 @@
 # 第三方组件与许可
 
-拾光分享版的原创代码采用 [GPL-3.0-only](LICENSE)。第三方作品保留各自的版权与许可。可在 [LICENSES](LICENSES/) 查阅随源码提供的许可文本。下表对应拾光 1.8.11。
+拾光分享版的原创代码采用 [GPL-3.0-only](LICENSE)。第三方作品保留各自的版权与许可。可在 [LICENSES](LICENSES/) 查阅随源码提供的许可文本。下表对应拾光 1.9.5。
 
 ## 远程客户端与服务端
 
@@ -10,6 +10,8 @@
 | [Codex Remote v1.0.2](https://github.com/lunix1024/codex-remote/tree/v1.0.2) | [MIT](LICENSES/codex-remote-MIT.txt) © 2026 lunix1024 | Windows 调用独立服务端。两端使用 Flutter 客户端，重新编译界面，适配导航和会话操作。Android 加入文件分享。 |
 
 上游源码与发布文件的版本、下载地址和校验值见 [remote_deps.py](android/remote_deps.py)。Flutter 补丁和新界面位于 [android/remote](android/remote/)，Android 构建时的改动见 [remote_build.py](android/remote_build.py)。上游程序的 MIT 声明随安装包构建。用户自行安装的命令行工具和接入的模型服务各有使用条款。
+
+自 1.9.5 起，DSH Remote 接入 Windows 和 Android 任务完成提醒。Codex Remote 的 Flutter 界面及原生窗口增加任务完成提醒、剪贴板图片和文件拖放。Windows 窗口使用上游 1.0.2 的源码和 Windows Imaging Component 重新编译，沿用原版 Flutter 运行时与插件。Android 在构建副本应用输入法图片和拖放补丁。变更及构建文件见 [远程客户端补丁目录](android/remote/)。
 
 ## Android 远程界面与扫码
 

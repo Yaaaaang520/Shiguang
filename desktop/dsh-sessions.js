@@ -1,5 +1,49 @@
+// Android uses the native task policy for both foreground and background events.
+(function observeDshTasks() {
+  if (!window.shiguangTaskDone || typeof onHostFrame !== "function" || window.sgWatchingTasks) return;
+  window.sgWatchingTasks = true;
+  const running = new Map();
+  const delivered = new Set();
+  const hostFrame = onHostFrame;
+  const taskKey = id => JSON.stringify([state.server, id]);
+  onHostFrame = function (frame) {
+    const event = frame?.payload;
+    if (event?.sessionId && !event.replay && !frame.replay) {
+      const key = taskKey(event.sessionId);
+      const id = frame.remoteEventId;
+      if (id && delivered.has(id)) return hostFrame.apply(this, arguments);
+      if (id && ["host/session-status", "host/agent-error"].includes(event.type)) {
+        delivered.add(id);
+        if (delivered.size > 512) delivered.delete(delivered.values().next().value);
+      }
+      if (event.type === "host/agent-error") running.set(key, false);
+      if (event.type === "host/session-status") {
+        const session = state.byId.get(event.sessionId);
+        const wasRunning = running.get(key) ?? session?.running;
+        if (typeof event.running === "boolean") running.set(key, event.running);
+        if (running.size > 512) running.delete(running.keys().next().value);
+        if (event.running === false && wasRunning && !session?.error) {
+          window.shiguangTaskDone(session ? titleOf(session) : "DSH 会话");
+        }
+      }
+    }
+    return hostFrame.apply(this, arguments);
+  };
+  if (typeof onSessionEvent !== "function") return;
+  const sessionEvent = onSessionEvent;
+  onSessionEvent = function (id, event, meta) {
+    const reason = event?.data?.reason?.kind;
+    if (!meta?.replay && (event?.type === "agent/error" ||
+        (event?.type === "turn/end" && /error|cancel|abort|interrupt|stop_requested/i.test(reason)))) {
+      running.set(taskKey(id), false);
+    }
+    return sessionEvent.apply(this, arguments);
+  };
+})();
+
 // Runs inside DSH's own WebView, keeping its storage and pairing flow there.
 (function attachSessions() {
+  if (window.shiguangTaskDone && !location.search.includes("shiguang=sessions")) return;
   // Let DSH bind its navigation buttons before adding our own actions.
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", attachSessions, { once: true });

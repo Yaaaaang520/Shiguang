@@ -1,8 +1,33 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 // Android supplies an initial route. The Windows runner forwards argv.
 bool sessionsOnly = false;
+
+Future<void> notifyShiguang(String title) async {
+  try {
+    final label = title.trim().isEmpty ? 'Codex 会话' : title.trim();
+    final text = String.fromCharCodes(label.runes.take(120));
+    if (Platform.isAndroid) {
+      await const MethodChannel('shiguang/reminders').invokeMethod('completed', text);
+    } else if (Platform.isWindows) {
+      final port = int.tryParse(Platform.environment['SHIGUANG_NOTICE_PORT'] ?? '');
+      final marker = Platform.environment['SHIGUANG_NOTICE_ID'];
+      if (port == null || marker == null) return;
+      final loopback = InternetAddress.loopbackIPv4;
+      final socket = await RawDatagramSocket.bind(loopback, 0);
+      try {
+        socket.send(utf8.encode(jsonEncode([marker, text])), loopback, port);
+      } finally {
+        socket.close();
+      }
+    }
+  } catch (_) {
+    // A missing native notification endpoint must not interrupt the event stream.
+  }
+}
 
 const shiguangGradient = LinearGradient(
   begin: Alignment.bottomLeft,

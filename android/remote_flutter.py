@@ -1,8 +1,10 @@
 """Compile the Shiguang UI against the exact Flutter engine in the Remote release."""
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+from urllib.request import url2pathname
 from zipfile import ZipFile
 
 if __package__:
@@ -13,6 +15,28 @@ else:
 overlay = Path(__file__).resolve().parent / 'remote'
 sdk = cache / 'flutter'
 engine = '5f77625673248ee5846fbcaf5d3e1a3878386fd7'
+
+
+def windows_runner():
+    # Compile just the native shell. Keep the upstream release's runtime and plugins.
+    source = cache / 'shiguang-oss-runner'
+    build = source / 'build'
+    shutil.copytree(cache / 'codex/APP/windows', source / 'windows',
+                    dirs_exist_ok=True, ignore=shutil.ignore_patterns('ephemeral'))
+    subprocess.run(['git', 'apply', '--whitespace=nowarn', overlay / 'codex-windows.patch'],
+                   cwd=source, check=True)
+    shutil.copyfile(overlay / 'runner.cmake', source / 'windows/CMakeLists.txt')
+    shutil.copyfile(overlay / 'clipboard_image.h', source / 'windows/runner/clipboard_image.h')
+    config = cache / 'shiguang-oss-windows-x64/.dart_tool/package_config.json'
+    packages = json.loads(config.read_text('utf8'))['packages']
+    plugins = [f"-D{item['name']}=" + url2pathname(item['rootUri'].removeprefix('file:'))
+               for item in packages if item['name'] in ('flutter_secure_storage_windows', 'url_launcher_windows')]
+    subprocess.run(['cmake', '-S', source / 'windows', '-B', build, '-G', 'Visual Studio 17 2022',
+                    '-A', 'x64', f'-DENGINE_ROOT={sdk.as_posix()}/bin/cache/artifacts/engine',
+                    *plugins], check=True)
+    subprocess.run(['cmake', '--build', build, '--config', 'Release', '--target', 'codex_remote_client',
+                    '--parallel'], check=True)
+    return build / 'runner/Release/codex_remote_client.exe'
 
 
 def assemble(platform):
@@ -34,6 +58,7 @@ def assemble(platform):
     for name in ['lib', 'assets']:
         shutil.copytree(upstream / name, work / name, dirs_exist_ok=True)
     subprocess.run(['git', 'apply', '--whitespace=nowarn', overlay / 'codex.patch'], cwd=work, check=True)
+    subprocess.run(['git', 'apply', '--whitespace=nowarn', overlay / 'codex-input.patch'], cwd=work, check=True)
     shutil.copyfile(overlay / 'shiguang.dart', work / 'lib/shiguang.dart')
     if platform == 'android-arm64':
         preview = work / 'lib/image_preview.dart'

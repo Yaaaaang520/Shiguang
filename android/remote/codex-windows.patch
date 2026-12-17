@@ -1,0 +1,103 @@
+--- a/windows/runner/flutter_window.cpp
++++ b/windows/runner/flutter_window.cpp
+@@ -27,6 +27,7 @@
+   }
+   RegisterPlugins(flutter_controller_->engine());
+   RegisterAttachmentPicker(flutter_controller_->engine()->messenger(), GetHandle());
++  DragAcceptFiles(GetHandle(), TRUE);
+   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+
+   flutter_controller_->engine()->SetNextFrameCallback([&]() {
+@@ -64,6 +65,10 @@
+   }
+
+   switch (message) {
++    case WM_DROPFILES:
++      DispatchAttachmentDrop(flutter_controller_->engine()->messenger(),
++                             reinterpret_cast<HDROP>(wparam));
++      return 0;
+     case WM_FONTCHANGE:
+       flutter_controller_->engine()->ReloadSystemFonts();
+       break;
+--- a/windows/runner/attachment_picker.h
++++ b/windows/runner/attachment_picker.h
+@@ -2,5 +2,7 @@
+
+ #include <flutter/binary_messenger.h>
+ #include <windows.h>
++#include <shellapi.h>
+
++void DispatchAttachmentDrop(flutter::BinaryMessenger* messenger, HDROP drop);
+ void RegisterAttachmentPicker(flutter::BinaryMessenger* messenger, HWND owner);
+--- a/windows/runner/attachment_picker.cpp
++++ b/windows/runner/attachment_picker.cpp
+@@ -6,6 +6,7 @@
+ #include <wrl/client.h>
+
+ #include "attachment_download.h"
++#include "clipboard_image.h"
+ #include "utils.h"
+
+ namespace {
+@@ -49,11 +50,7 @@
+   return S_OK;
+ }
+
+-HRESULT ClipboardFiles(HWND owner, EncodableList& paths) {
+-  // Only Explorer's file list qualifies. Never interpret plain text as a path.
+-  if (!IsClipboardFormatAvailable(CF_HDROP)) return S_OK;
+-  if (!OpenClipboard(owner)) return E_FAIL;
+-  const auto drop = static_cast<HDROP>(GetClipboardData(CF_HDROP));
++HRESULT ReadFiles(HDROP drop, EncodableList& paths) {
+   HRESULT hr = drop ? S_OK : E_FAIL;
+   const UINT count = drop ? DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0) : 0;
+   for (UINT i = 0; i < count && i < kPathLimit; ++i) {
+@@ -69,10 +66,30 @@
+     }
+     paths.emplace_back(Utf8FromUtf16(path.c_str()));
+   }
++  return hr;
++}
++
++HRESULT ClipboardFiles(HWND owner, EncodableList& paths) {
++  // Only Explorer's file list qualifies. Never interpret plain text as a path.
++  if (!IsClipboardFormatAvailable(CF_HDROP)) return S_OK;
++  if (!OpenClipboard(owner)) return E_FAIL;
++  const auto drop = static_cast<HDROP>(GetClipboardData(CF_HDROP));
++  HRESULT hr = ReadFiles(drop, paths);
+   CloseClipboard();
+   return hr;
+ }
+ }  // namespace
++
++void DispatchAttachmentDrop(flutter::BinaryMessenger* messenger, HDROP drop) {
++  EncodableList paths;
++  const HRESULT hr = ReadFiles(drop, paths);
++  DragFinish(drop);
++  if (FAILED(hr) || paths.empty()) return;
++  flutter::MethodChannel<EncodableValue> channel(
++      messenger, "shiguang/drop", &flutter::StandardMethodCodec::GetInstance());
++  channel.InvokeMethod("dropFiles",
++                       std::make_unique<EncodableValue>(std::move(paths)));
++}
+
+ void RegisterAttachmentPicker(flutter::BinaryMessenger* messenger, HWND owner) {
+   flutter::MethodChannel<EncodableValue> channel(
+@@ -87,6 +104,17 @@
+       hr = PickFiles(owner, paths);
+     } else if (call.method_name() == "clipboardFiles") {
+       hr = ClipboardFiles(owner, paths);
++    } else if (call.method_name() == "clipboardImage") {
++      std::vector<uint8_t> bytes;
++      hr = ClipboardImage(owner, bytes);
++      if (FAILED(hr)) {
++        result->Error("clipboard_image");
++      } else if (bytes.empty()) {
++        result->Success();
++      } else {
++        result->Success(EncodableValue(std::move(bytes)));
++      }
++      return;
+     } else {
+       downloads(call, std::move(result));
+       return;

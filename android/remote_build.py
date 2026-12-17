@@ -71,8 +71,21 @@ def integrate_sharing(main, public):
     # Apply the hooks to staged sources only. Both editions use the same upstream copies.
     kotlin = main / 'kotlin'
     shutil.copytree(cache / 'codex/APP/android/app/src/main/kotlin', kotlin, dirs_exist_ok=True)
+    subprocess.run(['git', 'apply', '--whitespace=nowarn', src / 'remote/codex-android.patch'],
+                   cwd=main, check=True)
     activity = kotlin / 'dev/codexremote/codex_remote/MainActivity.kt'
     code = activity.read_text('utf8')
+    marker = 'super.configureFlutterEngine(flutterEngine)'
+    if code.count(marker) != 1:
+        raise ValueError('Codex Flutter notification hook changed')
+    code = code.replace(marker, marker + """
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiguang/reminders")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "completed" && call.arguments is String) {
+                    com.shiji.shiguang.BriefReminder.codexCompleted(this, call.arguments as String)
+                    result.success(null)
+                } else result.notImplemented()
+            }""")
     start = code.index('                        // ACTION_CREATE_DOCUMENT')
     end = code.index('\n                    }\n                }', start)
     save = code[start:end]
@@ -103,6 +116,31 @@ def integrate_sharing(main, public):
     files.write_text((src / 'remote/dsh-export.js').read_text('utf8') + '\n' + script, 'utf8')
 
 
+def stage_dsh_reminders(project):
+    # Preserve DSH's shared foreground/polling deduplication and tap-to-open target.
+    sources = project / 'dsh/src/main/java'
+    shutil.copytree(cache / 'dsh/android/app/src/main/java', sources, dirs_exist_ok=True)
+    tasks = sources / 'com/dshremote/app/TaskNotifications.java'
+    code = tasks.read_text('utf8')
+    replacements = {
+        'CHANNEL = "dsh_remote_task_results"': 'CHANNEL = "schedule-reminders"',
+        'context.getString(R.string.task_result_channel)': '"待办、课程与远程任务"',
+        'new Intent(context, MainActivity.class)': 'new Intent().setClassName(context, "com.shiji.shiguang.DshSessions")',
+        'android.R.drawable.stat_notify_chat': 'context.getApplicationInfo().icon',
+        '.setContentTitle(context.getString(title))': '.setContentTitle("DSH Remote · " + context.getString(title))',
+        'if (reason != null && "error".equals(reason.optString("kind")))': '''if (reason != null && reason.optString("kind").matches("(?i).*(cancel|abort|interrupt|stop_requested).*")) {
+        type = "agent/error";
+        enabled = false;
+      }
+      if (reason != null && "error".equals(reason.optString("kind")))''',
+    }
+    for marker, replacement in replacements.items():
+        if marker not in code:
+            raise ValueError('DSH task notification hook changed: ' + marker)
+        code = code.replace(marker, replacement)
+    tasks.write_text(code, 'utf8')
+
+
 def prepare(project):
     main = project / 'app/src/main'
     projects = ['app', 'dsh', 'cap-android', 'cap-app', 'cap-camera', 'cap-local-notifications', 'url_launcher_android']
@@ -115,6 +153,7 @@ def prepare(project):
         "android.useAndroidX=true\norg.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8\n"
         "android.builder.sdkDownload=false\nandroid.nonFinalResIds=false\nandroid.nonTransitiveRClass=false\n")
     app_id = manifests(project)
+    stage_dsh_reminders(project)
     assets = main / 'assets'
     assets.mkdir(exist_ok=True)
     (assets / 'index.html').write_text(make_page(), encoding='utf8')

@@ -47,7 +47,7 @@ def release(name):
 
 
 def windows_resources():
-    from .remote_flutter import assemble
+    from .remote_flutter import assemble, windows_runner
     directory = release_files / 'windows'
     directory.mkdir(exist_ok=True, parents=True)
     for name in ('dsh-remote-win-x64.exe', 'codex-remote.exe'):
@@ -56,6 +56,7 @@ def windows_resources():
         bundle.extractall(directory)
     compiled = assemble('windows-x64')
     data = directory / 'codex-remote-client-windows-x64/data'
+    shutil.copyfile(windows_runner(), data.parent / 'codex_remote_client.exe')
     shutil.copyfile(compiled / 'windows/app.so', data / 'app.so')
     shutil.copytree(compiled / 'flutter_assets', data / 'flutter_assets', dirs_exist_ok=True)
     for name, repo, tag in [('codex', codex, 'v1.0.2'), ('dsh', dsh, 'v0.9.3')]:

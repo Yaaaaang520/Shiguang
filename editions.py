@@ -73,7 +73,7 @@ def windows(*, dev=False):
     config["extraResources"] = [{"from": str(windows_resources()), "to": "remotes"}]
     (project / "package.json").write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
     (project / "index.html").write_text(edition_page(), encoding="utf-8", newline="\n")
-    for name in ["main.cjs", "page.cjs", "updates.cjs", "dsh-remote.cjs", "dsh-sessions.js",
+    for name in ["main.cjs", "page.cjs", "updates.cjs", "dsh-remote.cjs", "dsh-sessions.js", "dsh-notice.cjs",
                  "preload.cjs", "renderer.js", "panel.html", "list-swipe.js", "app.css", "shiguang.ico"]:
         shutil.copyfile(root / "desktop" / name, project / "desktop" / name)
     shutil.copyfile(root / "updates/public.der", project / "desktop/public.der")

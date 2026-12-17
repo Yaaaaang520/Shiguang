@@ -46,6 +46,7 @@
 
   let port;
   let transfer;
+  let pictureTarget;
   let incoming;
   const sources = get("file-sources");
   const sourceHint = get("file-source-hint");
@@ -96,6 +97,27 @@
   window.phoneTransferActive = () => Boolean(transfer || incoming);
   async function importSharedItems() {
     if (!incoming || incoming.reading) return;
+    if (incoming.clipboard) {
+      const batch = incoming;
+      batch.reading = true;
+      const target = pictureTarget;
+      try {
+        if (!target) return;
+        const files = [];
+        for (const item of batch.files) {
+          const response = await fetch("/" + item.path, { cache: "no-store" });
+          if (!response.ok) throw new Error();
+          const image = await response.blob();
+          files.push(new File([image], item.name, { type: image.type }));
+        }
+        pasteAttachments(target.field, files, target.draft);
+      } catch { announce("图片读取失败，请重新复制后粘贴"); }
+      finally {
+        pictureTarget = incoming = null;
+        port.postMessage("import-done:" + batch.id);
+      }
+      return;
+    }
     const toAssistant = incoming.assistant === true;
     if (toAssistant && (chatJob || draftAnswer || editor.open || document.querySelector("dialog[open]") || currentView === "detail")) {
       announce("已收到 Remote 文件，完成当前操作后将加入 AI 对话。");
@@ -196,6 +218,18 @@
     if (event.data !== "shiguang-files" || event.ports.length !== 1 || event.source) return;
     port = event.ports[0];
     port.onmessage = async event => {
+      if (event.data === "picture-clipboard-ready") {
+        window.pastePhoneImage = field => {
+          if (pictureTarget || incoming) return announce("正在添加文件，请稍后重试");
+          pictureTarget = { field, draft: pasteTarget(field) };
+          port.postMessage("paste-picture");
+        };
+        return;
+      }
+      if (event.data === "no-picture") {
+        pictureTarget = null;
+        return announce("剪贴板中没有可读取的图片");
+      }
       if (event.data === "chat-import-ready") {
         window.openPhoneChat = key => port.postMessage("open-chat:" + key);
         window.schedulePhoneNotices = (snapshot, enable) => port.postMessage((enable ? "enable-notices:" : "notices:") + snapshot);
@@ -243,6 +277,7 @@
             saveStatus(error.message || "无法读取文件，请重试。");
           }
         };
+        window.copyPhoneImage = () => sharePreview("picture");
         if (!get("phone-share-wx")) {
           for (const [platform, label] of [["wx", "发微信"], ["qq", "发 QQ"]]) {
             const button = document.createElement("button");
@@ -308,6 +343,7 @@
       }
       const status = { done: "文件已保存", cancel: "已取消保存", busy: "正在保存其他文件",
         shared: "请在分享窗口选择接收人并确认发送。",
+        "copied-picture": "图片已复制",
         "no-wx": "微信无法接收此文件，请检查微信安装情况或选择保存。",
         "no-qq": "QQ 无法接收此文件，请检查 QQ 安装情况或选择保存。" };
       saveStatus(status[event.data] || (transfer.sharing ? "分享失败，请重试或先保存文件。" : "保存失败，请检查可用空间后重试。"));

@@ -23,6 +23,26 @@ let preparing = false;
 let pendingUpdate;
 let installing = false;
 const remoteProcesses = new Map();
+let remoteReminder;
+
+// Only the bundled Flutter child receives the address of this per-launch inbox.
+async function codexInbox() {
+  const socket = require('node:dgram').createSocket('udp4');
+  const marker = require('node:crypto').randomUUID();
+  await new Promise((resolve, reject) => {
+    socket.once('error', reject);
+    socket.bind(0, '127.0.0.1', resolve);
+  });
+  socket.on('message', packet => {
+    if (packet.length > 2048) return;
+    try {
+      const [id, title] = JSON.parse(packet.toString());
+      if (id === marker && typeof title === 'string') remoteReminder('codex', title);
+    } catch { /* Ignore incomplete messages. */ }
+  });
+  socket.unref();
+  return { port: String(socket.address().port), marker, close: () => socket.close() };
+}
 
 async function launchRemoteModule(name, port) {
   const programs = new Map([
@@ -46,10 +66,18 @@ async function launchRemoteModule(name, port) {
   if (!fs.existsSync(program)) return { error: '缺少内置组件，请覆盖安装当前版本的拾光。' };
   const args = name === 'codex-client' && ['sessions', 'local', 'remote', 'hosts'].includes(port)
     ? ['--' + port] : [];
+  const inbox = name === 'codex-client' ? await codexInbox().catch(() => null) : null;
+  const env = { ...process.env };
+  if (gateway) env.PORT = String(port);
+  if (inbox) {
+    env.SHIGUANG_NOTICE_PORT = inbox.port;
+    env.SHIGUANG_NOTICE_ID = inbox.marker;
+  }
   const child = require('node:child_process').spawn(program, args, {
     cwd: path.dirname(program), stdio: 'ignore', windowsHide: false,
-    env: gateway ? { ...process.env, PORT: String(port) } : process.env
+    env
   });
+  if (inbox) child.once('close', inbox.close);
   if (!restoreHost) {
     remoteProcesses.set(name, child);
     child.once('close', () => remoteProcesses.delete(name));
@@ -198,10 +226,16 @@ async function start() {
   const trusted = event => event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame;
   let reminderTimer;
   const reminders = [];
+  remoteReminder = (kind, title, focus) => {
+    const label = kind === 'codex' ? 'Codex Remote' : 'DSH Remote';
+    reminders.push([Date.now(), kind, title.trim().slice(0, 120) || label, label + ' · 任务已完成', focus]);
+    showNextReminder();
+  };
   let activePopup;
   function showNextReminder() {
     if (activePopup || !reminders.length || quitting) return;
-    const [, kind, title, time] = reminders.shift();
+    const [, kind, title, time, focus] = reminders.shift();
+    const label = { task: '待办提醒', course: '课程提醒', dsh: 'DSH Remote', codex: 'Codex Remote' }[kind];
     const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     const width = Math.min(440, workArea.width);
     const popup = new BrowserWindow({
@@ -219,11 +253,15 @@ async function start() {
         background:linear-gradient(45deg,#fff,#f2ecff);border-left:5px solid #8055dd}
       small{font-size:13px;color:#693abe}strong{display:block;font-size:17px;margin:7px 0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
       a.close{position:absolute;right:0;top:0;padding:6px 15px;background:none;font-size:22px;height:auto;border:0}
-      </style><a href="https://reminder.invalid/open"><small>拾光 · ${kind === 'task' ? '待办' : '课程'}提醒</small>
+      </style><a href="https://reminder.invalid/open"><small>拾光 · ${label}</small>
       <strong>${escape(title)}</strong>${escape(time)}</a><a class="close" aria-label="关闭" href="https://reminder.invalid/close">×</a>`;
     popup.webContents.on('will-navigate', (event, url) => {
       event.preventDefault();
-      if (url === 'https://reminder.invalid/open') openWindow('brief-' + kind);
+      if (url === 'https://reminder.invalid/open') {
+        if (kind === 'dsh' || kind === 'codex') {
+          if (!focus?.()) openWindow();
+        } else openWindow('brief-' + kind);
+      }
       popup.close();
     });
     const close = setTimeout(() => { if (!popup.isDestroyed()) popup.close(); }, 12000);
@@ -294,7 +332,7 @@ async function start() {
   ipcMain.handle('desktop:dsh-remote', (event, port, open) => {
     if (!trusted(event) || event.senderFrame.url !== site + '/') return { error: '请重新打开拾光。' };
     const mode = open === 'sessions' || open === 'pair' ? open : open === true;
-    return require('./dsh-remote.cjs')(port, mode, icon);
+    return require('./dsh-remote.cjs')(port, mode, icon, remoteReminder);
   });
   ipcMain.handle('desktop:space', (event, domain) => {
     if (!share || !trusted(event) || busy || (domain !== '' && !validSpace(domain))) return false;

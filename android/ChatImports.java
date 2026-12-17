@@ -38,6 +38,27 @@ final class ChatImports {
 
     ChatImports(Context context) { this.context = context; }
 
+    synchronized boolean enqueueImages(ClipData clip) {
+        if (clip == null || !queue.isEmpty()) return false;
+        Batch batch = new Batch();
+        try {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri uri = clip.getItemAt(i).getUri();
+                if (uri == null || !"content".equals(uri.getScheme())) continue;
+                String mime = context.getContentResolver().getType(uri);
+                if (mime == null || !mime.startsWith("image/")) continue;
+                String path = "incoming/" + batch.id + "/" + i;
+                batch.streams.put(path, uri);
+                batch.items.put(new JSONObject().put("path", path).put("name", displayName(uri, i + 1)));
+            }
+            if (batch.items.length() == 0) return false;
+            batch.message = new JSONObject().put("id", batch.id).put("clipboard", true)
+                    .put("files", batch.items).toString();
+            queue.add(batch);
+            return true;
+        } catch (Exception invalid) { return false; }
+    }
+
     synchronized void enqueueAssistant(java.io.File file) {
         Batch batch = new Batch();
         String path = "incoming/" + batch.id + "/0";

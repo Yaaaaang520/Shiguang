@@ -71,7 +71,7 @@ function gatewayOrigin(target) {
   return null;
 }
 
-async function showConsole(origin, icon, mode) {
+async function showConsole(origin, icon, mode, notify) {
   const sessions = mode === 'sessions';
   const pairing = mode === 'pair';
   const url = origin + (pairing ? '/admin/' : sessions ? '/?layout=mobile&shiguang=sessions' : '/desktop/desktop.html');
@@ -87,6 +87,7 @@ async function showConsole(origin, icon, mode) {
     icon, width: sessions ? 640 : 1220, height: 860, minWidth: 400, minHeight: 540, show: false,
     title: pairing ? '拾光 · DSH 电脑配对' : '拾光 · DSH Remote',
     webPreferences: { partition: 'persist:dsh-remote', sandbox: true, contextIsolation: true,
+      preload: pairing ? undefined : require('node:path').join(__dirname, 'dsh-notice.cjs'),
       nodeIntegration: false, webviewTag: false }
   });
   consoles.set(url, view);
@@ -104,9 +105,22 @@ async function showConsole(origin, icon, mode) {
     return { action: 'deny' };
   });
   contents.session.setPermissionRequestHandler((_contents, _permission, respond) => respond(false));
+  if (notify && !pairing) {
+    contents.ipc.on('dsh:completed', (event, title) => {
+      if (event.senderFrame !== contents.mainFrame || contents.getURL() !== url || typeof title !== 'string') return;
+      notify('dsh', title, () => {
+        if (view.isDestroyed()) return false;
+        if (view.isMinimized()) view.restore();
+        view.show();
+        view.focus();
+        return true;
+      });
+    });
+  }
   try {
-    if (sessions) {
-      const script = ['list-swipe.js', 'dsh-sessions.js'].map(name =>
+    if (!pairing) {
+      const files = sessions ? ['list-swipe.js', 'dsh-sessions.js'] : ['dsh-sessions.js'];
+      const script = files.map(name =>
         require('node:fs').readFileSync(require('node:path').join(__dirname, name), 'utf8')
       ).join('\n');
       contents.on('dom-ready', () => {
@@ -122,14 +136,14 @@ async function showConsole(origin, icon, mode) {
   }
 }
 
-module.exports = async function dshRemote(target, open, icon) {
+module.exports = async function dshRemote(target, open, icon, notify) {
   const origin = gatewayOrigin(target);
   if (!origin) return { error: '请输入有效的本机端口或局域网、Tailscale 网关地址。' };
   const local = typeof target === 'number';
   if (open === 'pair' && !local) return { error: '请在运行 DSH 的电脑上打开配对页。' };
   try {
     const info = await probeGateway(origin);
-    if (open) await showConsole(origin, icon, open);
+    if (open) await showConsole(origin, icon, open, notify);
     return { ...info, addresses: local ? phoneAddresses(target) : [] };
   } catch {
     return { error: local ? '无法连接本机网关。请确认 Harness 已启动、DSH Remote 插件已启用，并核对端口。'

@@ -1,0 +1,179 @@
+--- a/lib/conversation.dart
++++ b/lib/conversation.dart
+@@ -66,6 +66,7 @@
+   @override
+   void initState() {
+     super.initState();
++    AttachmentPicker.onDrop = _dropFiles;
+     scroll.addListener(() {
+       if (!scroll.hasClients) return;
+       // 此处只更新“回到最新”入口。跟随意图由下方的真实手势通知控制，
+@@ -77,6 +78,7 @@
+
+   @override
+   void dispose() {
++    if (AttachmentPicker.onDrop == _dropFiles) AttachmentPicker.onDrop = null;
+     _showLatest.dispose();
+     scroll.dispose();
+     input.dispose();
+@@ -639,6 +641,13 @@
+     );
+   }
+
++  Future<void> _dropFiles(List<String> paths) async {
++    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
++    final w = widget.w;
++    if (threadId == null || threadId != w.selected?['id'] || _host != w.address) return;
++    await w.pickAttachments(images: false, pastedPaths: paths);
++  }
++
+   Future<void> _paste(VoidCallback pasteText) async {
+     final generation = _threadGeneration;
+     final w = widget.w;
+@@ -653,11 +662,21 @@
+     try {
+       final paths = await AttachmentPicker.clipboardFiles();
+       if (!current()) return;
+-      if (paths.isEmpty) {
+-        pasteText();
+-      } else {
++      if (paths.isNotEmpty) {
+         await w.pickAttachments(images: false, pastedPaths: paths);
++        return;
+       }
++      if (AttachmentPicker.windows) {
++        final png = await AttachmentPicker.channel.invokeMethod<Uint8List>('clipboardImage');
++        if (!current()) return;
++        if (png != null && png.isNotEmpty) {
++          await w.pickAttachments(images: true, pastedImage: (bytes: png, mime: 'image/png'));
++          return;
++        }
++      }
++      pasteText();
++    } on MissingPluginException {
++      if (current()) pasteText();
+     } on PlatformException {
+       if (!current()) return;
+       w.notice = '暂时无法读取剪贴板，请重试。';
+@@ -666,7 +685,7 @@
+   }
+
+   Widget _composerMenu(BuildContext context, EditableTextState state) {
+-    if (!AttachmentPicker.windows) {
++    if (!AttachmentPicker.canPaste) {
+       return AdaptiveTextSelectionToolbar.editableText(
+         editableTextState: state,
+       );
+@@ -746,11 +765,19 @@
+           ),
+           Actions(
+             actions: {
+-              if (AttachmentPicker.windows)
++              if (AttachmentPicker.canPaste)
+                 PasteTextIntent: _ComposerPasteAction(_paste),
+             },
+             child: TextField(
+               contextMenuBuilder: _composerMenu,
++              contentInsertionConfiguration: AttachmentPicker.windows ? null : ContentInsertionConfiguration(
++                allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
++                onContentInserted: (content) {
++                  if (!_inputFocus.hasFocus || !content.hasData) return;
++                  unawaited(w.pickAttachments(images: true,
++                    pastedImage: (bytes: content.data!, mime: content.mimeType)));
++                },
++              ),
+               controller: input,
+               focusNode: _inputFocus,
+               minLines: 1,
+@@ -783,7 +810,7 @@
+             children: [
+               IconButton(
+                 tooltip: AttachmentPicker.windows
+-                    ? '选择文件（也可按 Ctrl+V 粘贴文件）'
++                    ? '选择文件、拖入附件或按 Ctrl+V 粘贴图片'
+                     : '选择附件',
+                 onPressed:
+                     w.canWrite && !w.preparingSend && !w.pickingAttachments
+--- a/lib/outgoing_attachment.dart
++++ b/lib/outgoing_attachment.dart
+@@ -6,6 +6,7 @@
+ import 'package:path/path.dart' as p;
+
+ const maxOutgoingAttachments = 8;
++typedef PastedImage = ({Uint8List bytes, String mime});
+
+ /// 大小只用于提示和下载确认，不作为上传或下载的拒绝条件。
+ const largeAttachmentThreshold = 20 * 1024 * 1024;
+@@ -63,6 +64,18 @@
+ abstract final class AttachmentPicker {
+   static const channel = MethodChannel('dev.codexremote/attachments');
+   static bool get windows => defaultTargetPlatform == TargetPlatform.windows;
++  static bool get canPaste => windows || defaultTargetPlatform == TargetPlatform.android;
++  static Future<void> Function(List<String>)? onDrop;
++
++  // Keep a receiver even on the host list so a drop cannot queue for a later chat.
++  static void listenForDrops() {
++    const MethodChannel('shiguang/drop').setMethodCallHandler((call) async {
++      if (call.method != 'dropFiles') throw MissingPluginException();
++      final paths = (call.arguments as List).cast<String>();
++      if (paths.isNotEmpty) await onDrop?.call(paths);
++    });
++  }
++
+   static const _prefix = 'codex-remote-attachment-';
+
+   static Future<List<String>> clipboardFiles() async =>
+@@ -72,7 +85,25 @@
+     required bool images,
+     required int room,
+     List<String>? pastedPaths,
++    PastedImage? pastedImage,
+   }) async {
++    if (windows && pastedImage != null) {
++      final dir = await Directory.systemTemp.createTemp(_prefix);
++      final target = p.join(dir.path, 'data.bin');
++      try {
++        await File(target).writeAsBytes(pastedImage.bytes);
++        return (files: <Map<String, dynamic>>[{
++          'path': target,
++          'name': '截图-${DateTime.now().microsecondsSinceEpoch}.png',
++          'size': pastedImage.bytes.length,
++          'image': true,
++          'mime': 'image/png',
++        }], overflow: false);
++      } catch (_) {
++        await _releaseCopies([target]);
++        rethrow;
++      }
++    }
+     if (windows) {
+       final paths =
+           pastedPaths ??
+@@ -91,6 +122,9 @@
+     }
+     final result = await channel.invokeMethod<List<Object?>>('pick', {
+       'images': images,
++      if (pastedPaths != null) 'pastedPaths': pastedPaths,
++      if (pastedImage != null) 'pastedImage': pastedImage.bytes,
++      if (pastedImage != null) 'mime': pastedImage.mime,
+     });
+     final files = [
+       for (final value in result ?? [])
+--- a/lib/workbench.dart
++++ b/lib/workbench.dart
+@@ -979,6 +979,7 @@
+   Future<void> pickAttachments({
+     required bool images,
+     List<String>? pastedPaths,
++    PastedImage? pastedImage,
+   }) async {
+     if (!canWrite || !capable('send') || pickingAttachments || preparingSend) {
+       return;
+@@ -996,6 +997,7 @@
+         images: images,
+         room: maxOutgoingAttachments - draftAttachments.length,
+         pastedPaths: pastedPaths,
++        pastedImage: pastedImage,
+       );
+       final picked = result.files;
+       if (picked.isEmpty) return;

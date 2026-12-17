@@ -1,0 +1,228 @@
+--- a/kotlin/dev/codexremote/codex_remote/MainActivity.kt
++++ b/kotlin/dev/codexremote/codex_remote/MainActivity.kt
+@@ -23,6 +23,43 @@
+     private val pickRequest = 4102
+     private var pendingPickerResult: MethodChannel.Result? = null
+     private var pickingImages = false
++    private var clipboardImages = emptyList<Uri>()
++    private var dropFiles = emptyList<Uri>()
++
++    private fun contentUris(clip: android.content.ClipData?): List<Uri> {
++        if (clip == null) return emptyList()
++        return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
++            .filter { it.scheme == "content" }.distinct().take(9)
++    }
++
++    override fun onCreate(state: android.os.Bundle?) {
++        super.onCreate(state)
++        if (Build.VERSION.SDK_INT < 24) return
++        val messenger = flutterEngine?.dartExecutor?.binaryMessenger ?: return
++        val drops = MethodChannel(messenger, "shiguang/drop")
++        window.decorView.setOnDragListener { _, event ->
++            when (event.action) {
++                android.view.DragEvent.ACTION_DRAG_STARTED -> event.clipDescription != null
++                android.view.DragEvent.ACTION_DROP -> {
++                    val files = contentUris(event.clipData)
++                    if (files.isEmpty() || dropFiles.isNotEmpty()) return@setOnDragListener false
++                    val grant = requestDragAndDropPermissions(event)
++                    dropFiles = files
++                    drops.invokeMethod("dropFiles", files.map { it.toString() }, object : MethodChannel.Result {
++                        private fun finish() {
++                            dropFiles = emptyList()
++                            grant?.release()
++                        }
++                        override fun success(result: Any?) = finish()
++                        override fun error(code: String, message: String?, details: Any?) = finish()
++                        override fun notImplemented() = finish()
++                    })
++                    true
++                }
++                else -> true
++            }
++        }
++    }
+
+     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+         super.configureFlutterEngine(flutterEngine)
+@@ -44,12 +81,41 @@
+             }
+         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.codexremote/attachments")
+             .setMethodCallHandler { call, result ->
++                if (call.method == "clipboardFiles") {
++                    try {
++                        val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
++                        val clip = clipboard.primaryClip
++                        clipboardImages = contentUris(clip).filter {
++                            contentResolver.getType(it)?.startsWith("image/") == true ||
++                                clip?.description?.hasMimeType("image/*") == true
++                        }
++                        result.success(clipboardImages.map { it.toString() })
++                    } catch (_: Exception) {
++                        clipboardImages = emptyList()
++                        result.error("CLIPBOARD", "无法读取剪贴板图片。", null)
++                    }
++                    return@setMethodCallHandler
++                }
+                 if (call.method == "pick") {
+                     if (pendingPickerResult != null || pendingResult != null) {
+                         result.error("BUSY", "请先完成当前文件选择或保存。", null)
+                         return@setMethodCallHandler
+                     }
+                     pickingImages = call.argument<Boolean>("images") == true
++                    val pasted = call.argument<List<String>>("pastedPaths")
++                    val bytes = call.argument<ByteArray>("pastedImage")
++                    if (pasted != null || bytes != null) {
++                        val uris = pasted.orEmpty().map { Uri.parse(it) }
++                        val fromClipboard = uris.isNotEmpty() && uris == clipboardImages
++                        if (bytes == null && !fromClipboard && (uris.isEmpty() || uris != dropFiles)) {
++                            result.error("EXPIRED", "文件访问已过期，请重新拖入或粘贴。", null)
++                            return@setMethodCallHandler
++                        }
++                        clipboardImages = emptyList()
++                        pendingPickerResult = result
++                        copySelected(uris, result, fromClipboard, bytes, call.argument<String>("mime"))
++                        return@setMethodCallHandler
++                    }
+                     val intent = if (pickingImages && Build.VERSION.SDK_INT >= 33) {
+                         Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+                             type = "image/*"
+@@ -134,6 +200,77 @@
+             }
+     }
+
++    private fun copySelected(uris: List<Uri>, reply: MethodChannel.Result, imagesOnly: Boolean,
++                             bytes: ByteArray? = null, imageMime: String? = null) {
++        // 立即复制授权 URI，草稿恢复不依赖系统选择器的临时 URI 授权是否仍有效。
++        Thread {
++            val copies = mutableListOf<File>()
++            try {
++                require(uris.size <= 8) { "一次最多选择 8 个附件。" }
++                val root = File(cacheDir, "chat-attachments").apply { mkdirs() }
++                val files = if (bytes != null) {
++                    val ext = when (imageMime) {
++                        "image/png" -> "png"
++                        "image/jpeg" -> "jpg"
++                        "image/gif" -> "gif"
++                        "image/webp" -> "webp"
++                        else -> throw IllegalArgumentException("不支持这种图片格式。")
++                    }
++                    require(bytes.isNotEmpty()) { "图片为空，请重新粘贴。" }
++                    val file = File(root, "${UUID.randomUUID()}.bin")
++                    copies.add(file)
++                    file.writeBytes(bytes)
++                    listOf(mapOf("path" to file.path, "name" to "图片-${System.currentTimeMillis()}.$ext",
++                        "size" to file.length(), "mime" to imageMime, "image" to true))
++                } else uris.distinct().map { uri ->
++                    val mime = contentResolver.getType(uri) ?: "application/octet-stream"
++                    var name = if (imagesOnly) "图片" else "附件"
++                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
++                        if (cursor.moveToFirst()) {
++                            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
++                            if (nameIndex >= 0) name = cursor.getString(nameIndex) ?: name
++                        }
++                    }
++                    val image = mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif") ||
++                        name.substringAfterLast('.', "").lowercase() in setOf("png", "jpg", "jpeg", "gif", "webp")
++                    require(!imagesOnly || image) { "请选择 PNG、JPEG、GIF 或 WebP 图片。" }
++                    // 保留可读名称，移除路径字符；真实缓存路径始终由 UUID 生成。
++                    name = name.map { if (it.isISOControl() || it in "/\\:*?\"<>|") '_' else it }.joinToString("").trim()
++                    if (name.isBlank() || name == "." || name == "..") name = "附件"
++                    require(name.toByteArray(Charsets.UTF_8).size <= 200) { "附件文件名过长，请重命名后选择。" }
++                    val file = File(root, "${UUID.randomUUID()}.bin")
++                    copies.add(file)
++                    val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException("无法读取附件")
++                    var size = 0L
++                    input.use { source -> file.outputStream().use { output ->
++                        val buffer = ByteArray(64 * 1024)
++                        while (true) {
++                            val read = source.read(buffer)
++                            if (read < 0) break
++                            size += read
++                            output.write(buffer, 0, read)
++                        }
++                    } }
++                    mapOf("path" to file.path, "name" to name, "size" to size, "mime" to mime, "image" to image)
++                }
++                runOnUiThread {
++                    if (pendingPickerResult === reply) {
++                        pendingPickerResult = null
++                        reply.success(files)
++                    } else copies.forEach { it.delete() }
++                }
++            } catch (error: Exception) {
++                copies.forEach { it.delete() }
++                runOnUiThread {
++                    if (pendingPickerResult === reply) {
++                        pendingPickerResult = null
++                        reply.error("PICK_FAILED", if (error is IllegalArgumentException) error.message else "无法读取所选文件，请重试。", null)
++                    }
++                }
++            }
++        }.start()
++    }
++
+     @Deprecated("兼容 FlutterActivity 的结果转发接口")
+     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+         super.onActivityResult(requestCode, resultCode, data)
+@@ -147,60 +284,7 @@
+             val uris = mutableListOf<Uri>()
+             data.clipData?.let { clip -> for (index in 0 until clip.itemCount) uris.add(clip.getItemAt(index).uri) }
+             if (uris.isEmpty()) data.data?.let { uris.add(it) }
+-            val imagesOnly = pickingImages
+-            // 立即复制授权 URI，草稿恢复不依赖系统选择器的临时 URI 授权是否仍有效。
+-            Thread {
+-                val copies = mutableListOf<File>()
+-                try {
+-                    require(uris.size <= 8) { "一次最多选择 8 个附件。" }
+-                    val root = File(cacheDir, "chat-attachments").apply { mkdirs() }
+-                    val files = uris.distinct().map { uri ->
+-                        val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+-                        var name = if (imagesOnly) "图片" else "附件"
+-                        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+-                            if (cursor.moveToFirst()) {
+-                                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+-                                if (nameIndex >= 0) name = cursor.getString(nameIndex) ?: name
+-                            }
+-                        }
+-                        val image = mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif") ||
+-                            name.substringAfterLast('.', "").lowercase() in setOf("png", "jpg", "jpeg", "gif", "webp")
+-                        require(!imagesOnly || image) { "请选择 PNG、JPEG、GIF 或 WebP 图片。" }
+-                        // 保留可读名称，移除路径字符；真实缓存路径始终由 UUID 生成。
+-                        name = name.map { if (it.isISOControl() || it in "/\\:*?\"<>|") '_' else it }.joinToString("").trim()
+-                        if (name.isBlank() || name == "." || name == "..") name = "附件"
+-                        require(name.toByteArray(Charsets.UTF_8).size <= 200) { "附件文件名过长，请重命名后选择。" }
+-                        val file = File(root, "${UUID.randomUUID()}.bin")
+-                        copies.add(file)
+-                        val input = contentResolver.openInputStream(uri) ?: throw java.io.IOException("无法读取附件")
+-                        var size = 0L
+-                        input.use { source -> file.outputStream().use { output ->
+-                            val buffer = ByteArray(64 * 1024)
+-                            while (true) {
+-                                val read = source.read(buffer)
+-                                if (read < 0) break
+-                                size += read
+-                                output.write(buffer, 0, read)
+-                            }
+-                        } }
+-                        mapOf("path" to file.path, "name" to name, "size" to size, "mime" to mime, "image" to image)
+-                    }
+-                    runOnUiThread {
+-                        if (pendingPickerResult === reply) {
+-                            pendingPickerResult = null
+-                            reply.success(files)
+-                        } else copies.forEach { it.delete() }
+-                    }
+-                } catch (error: Exception) {
+-                    copies.forEach { it.delete() }
+-                    runOnUiThread {
+-                        if (pendingPickerResult === reply) {
+-                            pendingPickerResult = null
+-                            reply.error("PICK_FAILED", if (error is IllegalArgumentException) error.message else "无法读取所选文件，请重试。", null)
+-                        }
+-                    }
+-                }
+-            }.start()
++            copySelected(uris, reply, pickingImages)
+             return
+         }
+         if (requestCode != saveRequest) return

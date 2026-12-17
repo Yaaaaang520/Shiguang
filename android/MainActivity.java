@@ -350,6 +350,12 @@ public final class MainActivity extends Activity {
                         TodayWidget.save(MainActivity.this, "{}");
                         BriefReminder.replace(MainActivity.this, "[]");
                         web.loadUrl(home);
+                    } else if ("paste-picture".equals(data)) {
+                        try {
+                            ClipData clip = getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+                            if (chatImports.enqueueImages(clip)) chatImports.deliver(source);
+                            else reply(source, "no-picture");
+                        } catch (RuntimeException denied) { reply(source, "no-picture"); }
                     } else if (data.startsWith("share:")) {
                         if (pendingSave != null) reply(source, "busy");
                         else files.post(() -> startShare(source, data));
@@ -360,6 +366,7 @@ public final class MainActivity extends Activity {
             web.postWebMessage(new WebMessage("shiguang-files", new WebMessagePort[]{channel[1]}),
                 Uri.parse(home));
             port.postMessage(new WebMessage("sharing-ready"));
+            port.postMessage(new WebMessage("picture-clipboard-ready"));
             port.postMessage(new WebMessage("dsh-ready"));
             port.postMessage(new WebMessage("clients-ready"));
             port.postMessage(new WebMessage("chat-import-ready"));
@@ -450,13 +457,14 @@ public final class MainActivity extends Activity {
     private void startShare(WebMessagePort source, String request) {
         if (output != null) { reply(source, "busy"); return; }
         String[] parts = request.split(":", 3);
-        if (parts.length != 3 || !("wx".equals(parts[1]) || "qq".equals(parts[1]))) {
+        if (parts.length != 3 || !("wx".equals(parts[1]) || "qq".equals(parts[1]) || "picture".equals(parts[1]))) {
             reply(source, "error");
             return;
         }
         try {
             shareFile = ResultProvider.create(this, parts[2]);
-            sharePackage = "wx".equals(parts[1]) ? "com.tencent.mm" : "com.tencent.mobileqq";
+            sharePackage = "picture".equals(parts[1]) ? "picture" :
+                    "wx".equals(parts[1]) ? "com.tencent.mm" : "com.tencent.mobileqq";
             sharedBytes = 0;
             output = new BufferedOutputStream(new FileOutputStream(shareFile));
             reply(source, "next");
@@ -469,6 +477,17 @@ public final class MainActivity extends Activity {
     private void sendFile(WebMessagePort source, File file, String target) {
         if (source != port || isFinishing() || isDestroyed()) { file.delete(); return; }
         Uri uri = ResultProvider.uri(this, file);
+        if ("picture".equals(target)) {
+            try {
+                getSystemService(android.content.ClipboardManager.class).setPrimaryClip(
+                        ClipData.newUri(getContentResolver(), "拾光图片", uri));
+                reply(source, "copied-picture");
+            } catch (RuntimeException error) {
+                file.delete();
+                reply(source, "share-error");
+            }
+            return;
+        }
         Intent send = new Intent(Intent.ACTION_SEND).setType(ResultProvider.mime(file.getName()))
                 .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TITLE, file.getName())
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage(target);
