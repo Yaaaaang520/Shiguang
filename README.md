@@ -2,7 +2,7 @@
 
 拾光把日志、待办、日历和课表放在一起。可以离线记录，也可以用自己的腾讯云 CloudBase 在多台设备间同步。AI 聊天、排程和远程助手按需使用。
 
-**v1.8.11**　[下载 Windows x64](https://github.com/Yaaaaang520/shiguang-releases/releases/download/v1.8.11/Shiguang-Share-Windows-x64.exe) · [下载 Android ARM64](https://github.com/Yaaaaang520/shiguang-releases/releases/download/v1.8.11/Shiguang-Share-Android.apk) · [浏览源码](https://github.com/Yaaaaang520/Shiguang/tree/v1.8.11) · [从源码构建](BUILD.md)
+**v1.9.5**　[下载 Windows x64](https://github.com/Yaaaaang520/shiguang-releases/releases/download/v1.9.5/Shiguang-Share-Windows-x64.exe) · [下载 Android ARM64](https://github.com/Yaaaaang520/shiguang-releases/releases/download/v1.9.5/Shiguang-Share-Android.apk) · [浏览源码](https://github.com/Yaaaaang520/Shiguang/tree/v1.9.5) · [从源码构建](BUILD.md)
 
 ## 开始使用
 
@@ -35,22 +35,26 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory output/web
 
 打开 [本机网页版](http://127.0.0.1:8000/)。浏览器按站点保存记录，文档预览等功能会按需联网加载组件。原生应用另有云空间设置、系统提醒、内置远程客户端和应用更新，安卓还支持今日待办桌面小组件。
 
-## 1.8.11 更新
+## 1.9.5 更新
 
-- 进入 AI 聊天、新建或切换对话时，焦点停在对话标题。点击输入框后开始输入，切换模块再回来可继续编辑原草稿。
-- Windows、Android 和独立网页版均随附 GPLv3 文本及组件声明，文档中的源码链接指向本版标签。
+- 在日志和待办里粘贴图片，打开预览后可复制图片。内置 Codex Remote 支持拖入文件、粘贴截图，Android 还可通过支持图片的输入法添加图片。
+- 在「设置 → 回收站」恢复过去 15 天内删除的日志和待办。选中日志文字可加粗、高亮、调整字号或创建待办。日志和待办都支持多级列表。
+- 筛选日志时可展开子标签下的记录。长按或右键点击 AI 历史对话可改名、删除。DSH Remote 和 Codex Remote 收到任务完成消息后可发出提醒。
+- 在「设置 → 账号与备份」查看按登录账号备份到本机的云端附件原件。已备份的文件可离线另存。
 
-安装包和签名更新清单由 [分享版分发仓库](https://github.com/Yaaaaang520/shiguang-releases/releases) 提供。安装版可从「设置 → 更新日志」检查更新。源码发布与安装包发布分别管理。
+本次包含原生组件更新。请在「设置 → 更新日志」检查更新，按提示完成应用升级。使用同一云空间的设备请一起升级，旧版可能忽略回收站和文字样式。
+
+安装包和签名更新清单由 [分享版分发仓库](https://github.com/Yaaaaang520/shiguang-releases/releases/tag/v1.9.5) 提供。
 
 <details>
-<summary>核对 v1.8.11 已发布安装包的 SHA-256</summary>
+<summary>核对 v1.9.5 已发布安装包的 SHA-256</summary>
 
 ```text
-2dee3f71d7ceddf28eb3ae1c9668a6b4c120b4f81b1a79949ed370f7ac989a10  Shiguang-Share-Windows-x64.exe
-6c0ba1b1485248b12fc7e07c751732a37b2a1ab12e583fab858436092abfa4b1  Shiguang-Share-Android.apk
+304fa93a679dfff79be2514577872b80b6ec5cdf7bd17e48e59522f77d9c7d6f  Shiguang-Share-Windows-x64.exe
+95515e680fcd1a44cabceb86f26f313ab79e08ea55700842a9d60533ca332996  Shiguang-Share-Android.apk
 ```
 
-Windows 安装包未使用 Authenticode 签名。安卓 APK 通过 v2 和 v3 签名验证，沿用 1.8.10 的发布证书。应用更新清单另有独立签名。
+Windows 安装包未使用 Authenticode 签名。安卓 APK 通过 v2 和 v3 签名验证，沿用 1.8.11 的发布证书。应用更新清单另有独立签名。
 
 在 PowerShell 中运行 `Get-FileHash -Algorithm SHA256 .\Shiguang-Share-Android.apk`，或替换为 Windows 安装包文件名。自行构建的产物使用本地签名和构建环境，摘要会有差异。
 

@@ -1,9 +1,9 @@
 # 从源码构建拾光分享版
 
-## 获取 1.8.11
+## 获取 1.9.5
 
 ```sh
-git clone --branch v1.8.11 https://github.com/Yaaaaang520/Shiguang.git
+git clone --branch v1.9.5 https://github.com/Yaaaaang520/Shiguang.git
 cd Shiguang
 ```
 
@@ -22,14 +22,15 @@ python -m http.server 8000 --bind 127.0.0.1 --directory output/web
 
 ## Windows x64
 
-安装 Git、Python 3.11+、Node.js 22.12+ 和 npm。命令行应能找到 `python`、`node.exe`、`curl.exe` 和 `tar.exe`。首次构建需要访问 npm、GitHub、Flutter 和 pub.dev 等下载源。
+安装 Git、Python 3.11+、Node.js 22.12+ 和 npm。命令行应能找到 `python`、`node.exe`、`curl.exe` 和 `tar.exe`。安装 Visual Studio 2022 或其 Build Tools，勾选「使用 C++ 的桌面开发」、MSVC v143、Windows SDK 和适用于 Windows 的 C++ CMake 工具。确保终端可运行 `cmake`。首次构建需要访问 npm、GitHub、Flutter 和 pub.dev 等下载源。
 
 ```powershell
+python -m pip install Pillow==13.0.0
 npm.cmd ci --ignore-scripts --no-audit --no-fund
 npm.cmd run dist
 ```
 
-脚本会显式安装 Electron 45.7.0，校验网页依赖，准备 DSH Remote 与 Codex Remote，并用 electron-builder 26.18.0 生成安装程序。产物在 `output/win-share`，可直接运行 `win-unpacked` 下的程序。开发时可用 `npm.cmd start`。
+脚本会显式安装 Electron 45.7.0，校验网页依赖，准备 DSH Remote 与 Codex Remote，用 CMake 重新编译支持拖放和剪贴板的 Codex Remote Windows 窗口程序，再用 electron-builder 26.18.0 生成安装程序。产物在 `output/win-share`，可直接运行 `win-unpacked` 下的程序。开发时可用 `npm.cmd start`。
 
 如果 Electron 的 GitHub 下载超时，可在当前 PowerShell 窗口指定镜像再构建。安装器会使用 npm 包自带的校验值。
 
@@ -42,7 +43,7 @@ npm.cmd run dist
 
 ## Android ARM64
 
-在 Windows 上准备上述基础工具、JDK 21、Android SDK Platform 36 和 Build Tools 36.0.0。在当前 PowerShell 会话设置 JDK 与 SDK 安装目录，下列路径为示例。
+在 Windows 上准备 Git、Python 3.11+、Node.js、JDK 21、Android SDK Platform 36 和 Build Tools 36.0.0。在当前 PowerShell 会话设置 JDK 与 SDK 安装目录，下列路径为示例。
 
 ```powershell
 $env:JAVA_HOME = 'C:\Dev\jdk-21'
@@ -53,7 +54,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -Sha
 
 脚本下载 Gradle 8.14.3、Flutter 3.47.0 和固定版本的上游项目。相关缓存位于 `%LOCALAPPDATA%\ShiguangBuild\modules`。Gradle 还会从 Google Maven、Maven Central 和 Flutter 下载依赖。首次运行需要为 Android SDK 接受相应许可。构建完成后检查 `output/android` 下的 APK 和签名验证输出。
 
-- 应用 ID 为 `com.shiji.shiguang.share`，1.8.11 对应 versionCode 29，最低 API 26。
+- 应用 ID 为 `com.shiji.shiguang.share`，1.9.5 对应 versionCode 35，最低 API 26。
 - 首次构建在 `%LOCALAPPDATA%\ShiguangBuild\share-local-signing` 生成本地签名材料。签名密码通过 Windows DPAPI 保存在当前账户下。请妥善保存密钥和恢复所需的信息。
 - Android 覆盖安装要求签名一致。自行构建的 APK 与已发布的分享版使用不同签名。切换前导出备份，建议用独立测试设备验证。
 - 两端默认检查现有分享版的签名更新。`updates/public.der` 是验证公钥。维护独立发行版时请自行配置应用 ID、更新源和验证公钥，避免官方更新覆盖自己的改动。
@@ -68,13 +69,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -Sha
 python -X utf8 scripts/check_release.py --assets .\downloads --seven-zip 'C:\Program Files\7-Zip\7z.exe'
 ```
 
-### 1.8.11 发布记录
+### 1.9.5 发布记录
 
-本版从提交 [8d9ceab](https://github.com/Yaaaaang520/Shiguang/commit/8d9ceab) 的独立检出构建。后续提交补充了文档、反馈模板和校验脚本。使用 Windows x64、Python 3.12.10、Pillow 13.0.0、Node.js 26.15.0、npm 11.21.3、JDK 21、Android SDK 36 和 Build Tools 36.0.0。构建复用了经摘要核验的 Remote 下载缓存。依赖版本及来源见[第三方声明](THIRD_PARTY_NOTICES.md)和锁文件。
+本版从提交 [c8bd33a](https://github.com/Yaaaaang520/Shiguang/commit/c8bd33a) 的独立检出构建。后续提交更新了发布说明和构建文档。使用 Windows x64、Python 3.12.10、Pillow 13.0.0、Node.js 26.15.0、npm 11.21.3、JDK 21、Android SDK 36 和 Build Tools 36.0.0。构建复用了经摘要核验的 Remote 下载缓存。依赖版本及来源见[第三方声明](THIRD_PARTY_NOTICES.md)和锁文件。
 
 正式 APK 从同一份 Gradle 输出用发布证书签名。更新页面从 APK 的 `assets/index.html` 和 Windows 的 `desktop/page.cjs` 及对应界面资源生成。发布签名在维护环境执行。安装包摘要见 [README](README.md)。
 
-已验证最终 EXE 的 `resources/app.asar` 和 APK 的 `assets/` 都包含项目许可、集中声明和 23 份组件文件。Web、Android 窄屏模拟、Windows 实际应用已验证 AI 聊天焦点和草稿保留。Android 真机键盘、覆盖升级、真实云同步、在线 AI 与 Remote 配对仍待实测。
+已验证最终 EXE 的 `resources/app.asar` 和 APK 的 `assets/` 都包含项目许可、集中声明和 23 份组件文件。Web、Android 签名页面的 390 像素窄屏模拟和 Windows 实际应用通过了 AI 聊天焦点与草稿测试。Web 和 Android 模拟还验证了文字加粗、图片粘贴、子标签展开、回收站恢复与到期清理、历史对话改名和删除。用模拟云存储验证了附件的分页备份、重复核验和切换账号时停止备份。Android 真机输入与拖放、覆盖升级、真实云同步、在线 AI 及 Remote 配对、发送和通知仍待实测。
 
 ### 手动检查
 
