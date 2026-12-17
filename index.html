@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7fc">
-  <meta name="shiguang-version" content="1.8.11">
+  <meta name="shiguang-version" content="1.9.5">
   <meta name="cloudbase-env" content="">
   <title>拾记 · 日志与待办</title>
   <style>
@@ -86,6 +86,10 @@
     }
     #settings-links button::after { content: "›"; color: var(--accent); font-size: 20px; line-height: 1; }
     #settings-links button + button { border-top: 1px solid var(--line); }
+    .trash-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .trash-row > div { min-width: 0; }
+    .trash-row strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trash-row .button { flex: none; }
     .module-settings { padding: 12px 15px; margin-top: 16px; }
     .lead-field select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--line); background: white; color: var(--ink); font: inherit; border-radius: 10px; }
     .lead-values { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -319,8 +323,10 @@
     .list-start { flex-shrink: 0; }
     #tag-toggle { padding: 8px 12px; gap: 6px; border-color: #ddd3f7; color: var(--accent); background: #ffffffda; }
     #tag-toggle[aria-expanded="true"], #tag-toggle.active { background: var(--tint); }
-    #tag-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 6px 12px; max-width: 100%; overflow-wrap: anywhere; border-radius: 10px; border: none; color: #5631b2; background: #eee6ff; text-align: left; }
+    #tag-scope { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 14px; }
+    #tag-filter { display: flex; align-items: center; gap: 8px; padding: 6px 12px; max-width: 100%; overflow-wrap: anywhere; border-radius: 10px; border: none; color: #5631b2; background: #eee6ff; text-align: left; }
     #tag-filter::after { content: "×"; font-size: 18px; }
+    #subtag-toggle { color: var(--accent); font-size: 14px; padding-inline: 9px; }
     #tag-create { display: grid; gap: 10px; padding: 14px; background: #f1ebff; border-radius: 14px; }
     #tag-create label { overflow-wrap: anywhere; font-size: 14px; color: #543a91; }
     #tag-create .dialog-actions { margin: 0; }
@@ -446,7 +452,10 @@
     .pin-action[aria-pressed="true"] { font-weight: 600; }
     .entry-main, .thread-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .entry-main .entry-file-button, .thread-row .thread-item { flex: 1; min-width: 0; }
-    .thread-row .thread-item { grid-template-columns: minmax(0, 1fr); }
+    .thread-row .thread-item { grid-template-columns: minmax(0, 1fr); user-select: none; -webkit-touch-callout: none; }
+    #thread-actions { width: min(390px, calc(100vw - 32px)); }
+    #thread-action-name { overflow-wrap: anywhere; }
+    #thread-remove { color: var(--danger); margin-right: auto; }
     .entry:has(.pin-action[aria-pressed="true"]) { border-color: #c7b3f8; }
     .todo-pin-date { font-size: 12px; color: var(--accent); margin-right: 8px; }
     .task-title-button.is-pinned::before { content: "置顶 · "; color: var(--accent); }
@@ -491,7 +500,7 @@
     .note-trash::after { width: 7px; top: -8px; left: 2px; }
     .note-content { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: 6px clamp(22px, 6.6vw, 64px) 0; }
     .note-content > * { flex-shrink: 0; }
-    .note-content input, .note-content textarea {
+    .note-content input, .note-content .formatted-text {
       display: block; width: 100%; padding: 0; border: 0; outline: none; color: #28272a; background: transparent; border-radius: 0;
     }
     .note-content .note-title { font-weight: 680; font-size: clamp(26px, 4.5vw, 34px); line-height: 1.5; }
@@ -500,7 +509,27 @@
     .note-meta span { border-left: 1px solid #bdbbc0; padding-left: 8px; line-height: 1.1; }
     .note-meta .note-current-tag { overflow: hidden; text-overflow: ellipsis; color: #67646e; }
     .note-meta .note-current-tag:empty { display: none; }
-    .note-content textarea { flex: 1 0 100px; resize: none; font-size: 17px; line-height: 1.8; }
+    .note-content .formatted-text { flex: 1 0 auto; min-height: 100px; font-size: 17px; line-height: 1.8; }
+    .formatted-text { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; user-select: text; -webkit-user-select: text; }
+    .formatted-text:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
+    #task-text { min-height: 120px; max-height: 32dvh; overflow-y: auto; padding: 9px 11px; color: var(--ink); background: white; line-height: 1.6; border: 1px solid #ded7eb; border-radius: 8px; font-size: 16px; }
+    #task-text:focus { border-color: var(--accent); outline: 2px solid var(--tint); }
+    .format-tools { display: flex; flex: none; gap: 2px; align-items: center; overflow-x: auto; padding: 2px 6px; scrollbar-width: thin; color: #574777; }
+    .note-form > .format-tools { margin: 0 clamp(10px, 3vw, 40px) 8px; background: #f6f3fc; border-radius: 12px; }
+    .format-tools button { flex: 0 0 38px; height: 38px; display: grid; place-items: center; color: inherit; border-radius: 9px; background: transparent; border: 0; font: 600 17px/1 Arial, sans-serif; padding: 0; }
+    .format-tools button:hover, .format-tools button:focus-visible, .format-tools button[aria-pressed=true] { background: #e6dcfb; color: #552cb2; }
+    .format-tools button:focus-visible { outline-offset: -2px; }
+    .format-tools button[data-format=bold] { font: bold 21px Georgia, serif; }
+    .format-tools button[data-format=highlight]::before { content: ""; width: 9px; height: 16px; transform: rotate(35deg); border: 2px solid currentColor; border-bottom: 5px solid #e8af1a; border-radius: 3px; }
+    .format-tools button[data-format=copy]::before { content: ""; width: 11px; height: 14px; border: 1.7px solid; border-radius: 3px; box-shadow: -4px -4px 0 -1px #f6f3fc, -5px -5px 0 0 currentColor; }
+    .format-tools button[data-format=paste]::before { content: "≡"; width: 15px; line-height: 17px; border: 1.7px solid; border-radius: 3px; box-shadow: 0 -5px 0 -3px currentColor; }
+    .format-tools button[data-format=todo] { font-size: 22px; }
+    .format-tools button[data-format=number] { font-size: 15px; }
+    .format-tools button[data-format=outdent], .format-tools button[data-format=indent] { font-size: 20px; }
+    @media (max-width: 600px) {
+      .note-form > .format-tools { padding-inline: 3px; gap: 0; }
+      .note-form > .format-tools button { flex: 1 0 35px; height: 42px; }
+    }
     .note-tools { padding-bottom: max(7px, env(safe-area-inset-bottom)); justify-content: space-around; gap: 16px; }
     .note-tools button { min-width: 96px; font-size: 15px; color: #66646a; }
     .note-tools .icon { transform: scale(1.13); }
@@ -1361,7 +1390,12 @@
               <input type="search" id="search" placeholder="搜索关键词…" autocomplete="off">
             </label>
           </div>
-          <button type="button" id="tag-filter" aria-label="清除标签筛选" hidden></button>
+          <div id="tag-scope" hidden>
+            <button type="button" id="tag-filter" aria-label="清除标签筛选"></button>
+            <button type="button" id="subtag-toggle" class="fold-button" aria-controls="entries" aria-expanded="false" hidden>
+              <span id="subtag-label"></span><span class="icon icon-chevron" aria-hidden="true"></span>
+            </button>
+          </div>
           <div class="entries" id="entries"></div>
           <div class="empty" id="empty" hidden>
             <div class="empty-illustration" aria-hidden="true"><span class="icon icon-book" id="empty-icon"></span></div>
@@ -1573,7 +1607,7 @@
           <span class="note-current-tag"></span>
         </div>
 
-        <textarea id="detail-body" name="body" rows="5" aria-label="正文"></textarea>
+        <div id="detail-body" class="formatted-text" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="正文"></div>
         <input type="hidden" id="detail-tags" name="tags">
       </div>
       <p class="storage-alert" id="detail-save-error" role="alert" hidden></p>
@@ -1699,6 +1733,23 @@
     <div id="memory-list"></div>
   </dialog>
 
+  <dialog id="thread-actions" aria-labelledby="thread-action-name">
+    <form id="thread-action-form">
+      <div class="dialog-header">
+        <h2 id="thread-action-name"></h2>
+        <button class="close-button" type="button" data-close aria-label="关闭"><span class="icon icon-plus icon-close"></span></button>
+      </div>
+      <input id="thread-name" aria-label="对话名称" autocomplete="off" required hidden disabled>
+      <p id="thread-action-status" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" id="thread-remove">删除</button>
+        <button type="button" class="button" data-close>取消</button>
+        <button type="button" class="button button-primary" id="thread-rename">重命名</button>
+        <button type="submit" class="button button-primary" id="thread-save" hidden>保存</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="chat-key-dialog" aria-labelledby="chat-key-heading">
     <form id="chat-key-form">
       <div class="dialog-header">
@@ -1738,7 +1789,8 @@
     </form>
     <div id="sync-account" hidden>
       <p id="sync-identity"></p>
-      <p class="field-hint">更新后自动恢复本机有效登录。两台手机和一台电脑同时登录，云空间需支持至少 3 台设备在线。</p>
+      <p class="field-hint" id="sync-library"></p>
+      <p class="field-hint" id="sync-last"></p>
       <div class="dialog-actions">
         <button type="button" class="button" id="sync-logout">退出本机登录</button>
         <button type="button" class="button" id="sync-reauth" hidden>重新登录</button>
@@ -1746,6 +1798,21 @@
       </div>
     </div>
     <p id="sync-status" role="status"></p>
+
+    <section class="sync-section" id="cloud-backup" hidden>
+      <h3>云端文件自动备份</h3>
+      <p class="field-hint">原件保存在本机的拾光数据中。云端删除后仍可另存，清除应用或网站数据会移除本机备份。</p>
+      <p class="field-hint" id="backup-state" role="status">等待同步</p>
+      <div class="transfer-actions">
+        <button type="button" class="button" id="backup-check">立即备份</button>
+        <button type="button" class="button" id="backup-browse">查看本机备份</button>
+      </div>
+      <div id="backup-picker" hidden>
+        <label class="field">选择原件<select id="backup-files"></select></label>
+        <button type="button" class="button button-primary" id="backup-recover">另存到本机</button>
+        <p class="field-hint" id="backup-result" role="status"></p>
+      </div>
+    </section>
     <div id="migration">
       <h3>完整备份</h3>
       <p id="migration-hint">首次使用云同步前，先导出本机备份，登录后再导入。</p>
@@ -1807,7 +1874,7 @@
           <button type="button" class="button" id="chat-text">读取聊天文本</button>
           <p class="field-hint" id="chat-result" role="status"></p>
         </div>
-        <textarea id="entry-body" name="body" rows="5" aria-label="正文"></textarea>
+        <div id="entry-body" class="formatted-text" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="正文"></div>
         <input type="hidden" id="entry-tags" name="tags">
       </div>
       <p class="storage-alert" id="save-error" role="alert" hidden></p>
@@ -2062,7 +2129,7 @@
         <fieldset class="category-picker" id="category-picker" aria-label="日程分类"></fieldset>
         <div class="field">
           <label for="task-text" id="task-text-label">任务标题</label>
-          <textarea id="task-text" name="task" placeholder="写下当天要做的事" rows="5" required></textarea>
+          <div id="task-text" class="formatted-text" contenteditable="plaintext-only" role="textbox" aria-labelledby="task-text-label" aria-multiline="true" aria-required="true"></div>
         </div>
         <div id="task-lead" class="field lead-field">
           <label for="task-lead-select">待办提醒</label>
@@ -2232,6 +2299,7 @@
       <div class="pdf-page" id="pdf-page" hidden></div>
     </div>
     <div class="dialog-actions">
+      <button class="button" type="button" id="copy-picture" hidden>复制图片</button>
       <a class="button" id="file-viewer-download" hidden>下载原文件</a>
       <button class="button button-primary" type="button" data-close>关闭</button>
     </div>
@@ -2287,6 +2355,7 @@
     <div id="settings-links">
       <button id="open-reminders" type="button">消息提醒</button>
       <button id="open-sync" type="button">账号与备份</button>
+      <button id="open-trash" type="button">回收站</button>
     </div>
     <section class="module-settings" aria-labelledby="modules-heading">
       <div class="tag-field-head">
@@ -2297,6 +2366,16 @@
       <div id="module-options"></div>
       <p id="module-error" class="field-hint" role="status"></p>
     </section>
+  </dialog>
+
+  <dialog id="trash-dialog" aria-labelledby="trash-heading">
+    <div class="dialog-header">
+      <h2 id="trash-heading">回收站</h2>
+      <button type="button" class="close-button" data-close aria-label="关闭回收站"><span class="icon icon-plus icon-close"></span></button>
+    </div>
+    <p class="field-hint">日志和待办删除 15 天后自动清除。</p>
+    <p id="trash-feedback" role="status"></p>
+    <div id="trash-list"></div>
   </dialog>
 
   <dialog id="tag-drawer" aria-labelledby="tags-heading">
@@ -2350,6 +2429,7 @@
     const signedOutKey = accountKey + ":signed-out";
     const account = cloudEnv && localStorage.getItem(accountKey);
     const scope = account ? "user:" + cloudEnv + ":" + account + ":" : "";
+
     const storagePrefix = scope + "shiji:entry:v1:";
     const taskStoragePrefix = scope + "shiji:task:v1:";
     const threadPrefix = taskStoragePrefix + "chat-";
@@ -2432,6 +2512,7 @@
     const fileViewerImage = document.getElementById("file-viewer-image");
     const fileViewerText = document.getElementById("file-viewer-text");
     const fileViewerDownload = document.getElementById("file-viewer-download");
+    const copyPicture = document.getElementById("copy-picture");
     const pdfControls = document.getElementById("pdf-controls");
     const pdfPrev = document.getElementById("pdf-prev");
     const pdfNext = document.getElementById("pdf-next");
@@ -2454,6 +2535,7 @@
     let entries = [];
     let tasks = [];
     let selectedTag = "";
+    let includeSubtags = false;
     let statusTimer;
     let currentView = "journal";
     let todoPeriod = "day";
@@ -2664,6 +2746,7 @@
       fileViewerFrame.hidden = true;
       fileViewerImage.removeAttribute("src");
       fileViewerImage.hidden = true;
+      copyPicture.hidden = true;
       fileViewerText.textContent = "";
       fileViewerText.hidden = true;
       pdfControls.hidden = true;
@@ -2786,6 +2869,7 @@
           }
           if (!isCurrentPreview(preview)) return;
           fileViewerImage.hidden = false;
+          copyPicture.hidden = false;
           fileViewerStatus.textContent = `${fileViewerImage.naturalWidth} × ${fileViewerImage.naturalHeight} 像素`;
           return;
         }
@@ -2885,6 +2969,11 @@
       if (cached || !account) return cached;
       const metadata = findFileMeta(id);
       if (!metadata || metadata.legacy) return null;
+      const saved = await backupStore(store => store.get(id)).catch(() => null);
+      if (saved && saved.size === metadata.size && await fileHash(saved.blob) === saved.hash) {
+        return { ...metadata, blob: saved.blob.slice(0, saved.size, metadata.type), synced: true };
+      }
+
       const app = await signedInApp();
       const { data, error } = await app.storage.from("shiji-files").download(account + "/" + id);
       if (error || !(data instanceof Blob) || data.size !== metadata.size) {
@@ -2907,7 +2996,7 @@
       if (!fileList.length) return;
       // 一份原件可能同时属于日志和多项日历任务。
       const inUse = new Set();
-      for (const record of [...readEntries(), ...readTasks()]) {
+      for (const record of [...readEntries(), ...readTasks(), ...readTrash()]) {
         for (const file of record.files) inUse.add(file.id);
       }
       const storedFiles = fileList.filter(file => file.id && !file.legacy && !inUse.has(file.id));
@@ -3298,7 +3387,7 @@
     // 每个页面路径单独保存密钥，避免与日志、附件及其导出内容混在一起。
     async function accessAiKey(mode, operation) {
       const database = await new Promise((resolve, reject) => {
-        const request = indexedDB.open(scope + "shiji-ai-v1", 1);
+          const request = indexedDB.open(scope + "shiji-ai-v1", 1);
         request.onupgradeneeded = () => request.result.createObjectStore("keys");
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -3519,7 +3608,7 @@
         history.length = 0;
         sourceNumber = 0;
         textInput.value = "";
-        reference.value = fromEntry ? [detailTitle.value, detailBody.value].filter(Boolean).join("\n") : "";
+        reference.value = fromEntry ? [detailTitle.value, detailBody.textContent].filter(Boolean).join("\n") : "";
         materials.open = false;
         updateReferenceLabel();
         aiSources = fromEntry
@@ -3741,7 +3830,7 @@
         }
         const fromEntry = currentView === "detail";
         const source = turn ? "answer:" + turn.id : fromEntry ? JSON.stringify([
-          editingEntryKey, detailTitle.value, detailBody.value,
+          editingEntryKey, detailTitle.value, detailBody.textContent,
           detailOriginalFiles.map(file => file.id), pendingDetailFiles.map(item => item.metadata.id)
         ]) : "calendar";
         if (conversationSource !== source) {
@@ -3869,7 +3958,7 @@
       button.onclick = () => {
         try {
           const record = JSON.parse(localStorage.getItem(item.storageKey));
-          if (!record || record._deleted || pinTime(record) !== pinTime(item)) {
+          if (!record || record._deleted || record.trashedAt || pinTime(record) !== pinTime(item)) {
             refresh();
             return;
           }
@@ -3889,7 +3978,7 @@
       for (const key of keys) {
         try {
           const entry = JSON.parse(localStorage.getItem(key));
-          if (entry && typeof entry.title === "string" && typeof entry.body === "string" &&
+          if (entry && !entry.trashedAt && typeof entry.title === "string" && typeof entry.body === "string" &&
               Array.isArray(entry.tags) && entry.tags.every(tag => typeof tag === "string" && tag) &&
               typeof entry.createdAt === "string" && Number.isFinite(Date.parse(entry.createdAt))) {
             const files = Array.isArray(entry.files)
@@ -3918,7 +4007,7 @@
       for (const key of keys) {
         try {
           const task = JSON.parse(localStorage.getItem(key));
-          if (task && /^\d{4}-\d{2}-\d{2}$/.test(task.date) &&
+          if (task && !task.trashedAt && /^\d{4}-\d{2}-\d{2}$/.test(task.date) &&
               typeof task.text === "string" && task.text.trim() &&
               typeof task.createdAt === "string" && Number.isFinite(Date.parse(task.createdAt))) {
             records.push({
@@ -3948,6 +4037,94 @@
         return Date.parse(second.createdAt) - Date.parse(first.createdAt);
       });
     }
+
+    const trashDialog = document.getElementById("trash-dialog");
+    const trashFeedback = document.getElementById("trash-feedback");
+    const trashLifetime = 15 * 86400000;
+    let trashTimer;
+
+    function readTrash() {
+      const deleted = [];
+      for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith(storagePrefix) && !key.startsWith(taskStoragePrefix)) continue;
+        try {
+          const item = JSON.parse(localStorage.getItem(key));
+          if (Number.isSafeInteger(item?.trashedAt) && item.trashedAt > 0 && !item.kind && !item._deleted) {
+            deleted.push({ ...checkedRecord(key.slice(scope.length), item), storageKey: key });
+          }
+        } catch { /* Leave unreadable records for recovery. */ }
+      }
+      return deleted.sort((a, b) => b.trashedAt - a.trashedAt);
+    }
+
+    function moveToTrash(key) {
+      const items = key.startsWith(storagePrefix) ? readEntries() : readTasks();
+      const record = items.find(item => item.storageKey === key);
+      if (!record) throw new Error("记录已变更");
+      const data = checkedRecord(key.slice(scope.length), record);
+      saveRecord(key, { ...data, trashedAt: Date.now() });
+      refreshTrash();
+    }
+
+    function restoreItem(item) {
+      const current = JSON.parse(localStorage.getItem(item.storageKey));
+      if (current?.trashedAt !== item.trashedAt || Date.now() >= item.trashedAt + trashLifetime) {
+        trashFeedback.textContent = "记录已变更或已到期。";
+        return refreshTrash();
+      }
+      delete current.trashedAt;
+      try {
+        saveRecord(item.storageKey, current);
+        refreshEntries();
+        refreshTasks();
+        trashFeedback.textContent = "已恢复到原位置";
+        refreshTrash();
+      } catch { trashFeedback.textContent = "恢复失败，请检查本机存储空间。"; }
+    }
+
+    function refreshTrash() {
+      clearTimeout(trashTimer);
+      const now = Date.now();
+      const list = document.getElementById("trash-list");
+      list.replaceChildren();
+      let next = Infinity;
+      for (const item of readTrash()) {
+        const expires = item.trashedAt + trashLifetime;
+        if (expires <= now) {
+          try {
+            const current = JSON.parse(localStorage.getItem(item.storageKey));
+            if (current?.trashedAt !== item.trashedAt) continue;
+            saveRecord(item.storageKey, null);
+            deleteStoredFiles(item.files).catch(() => {});
+          } catch {
+            next = Math.min(next, now + 60000);
+            trashFeedback.textContent = "到期清理失败，稍后自动重试。";
+          }
+          continue;
+        }
+        next = Math.min(next, expires);
+        if (!trashDialog.open) continue;
+        const row = createElement("div", "trash-row");
+        const info = createElement("div");
+        const kind = item.storageKey.startsWith(storagePrefix) ? "日志" : categories[item.category];
+        info.append(createElement("strong", "", item.title || item.text),
+          createElement("small", "field-hint", kind + " · " + dateTimeShortFormatter.format(new Date(expires)) + " 清除"));
+        const restore = createElement("button", "button", "恢复");
+        restore.type = "button";
+        restore.onclick = () => restoreItem(item);
+        row.append(info, restore);
+        list.append(row);
+      }
+      if (trashDialog.open && !list.childElementCount) list.append(createElement("p", "field-hint", "回收站为空"));
+      if (Number.isFinite(next)) trashTimer = setTimeout(refreshTrash, Math.max(1, next - now));
+    }
+
+    document.getElementById("open-trash").onclick = () => {
+      trashFeedback.textContent = "";
+      trashDialog.showModal();
+      refreshTrash();
+    };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTrash(); });
 
     function refreshEntries() {
       try {
@@ -4058,6 +4235,366 @@
       } else if (currentView !== "journal") refreshTasks();
     }
 
+    // Keep the existing plain text for search, reminders and exports. Only numeric
+    // offsets and the allowed style properties travel with a record.
+    function checkedStyles(styles, text) {
+      const result = [];
+      if (!Array.isArray(styles)) return result;
+      for (const range of styles) {
+        if (!range || !Number.isInteger(range.start) || !Number.isInteger(range.end) ||
+            range.start < (result.at(-1)?.end || 0) || range.end <= range.start || range.end > text.length) continue;
+        const span = { start: range.start, end: range.end };
+        if (range.bold === true) span.bold = true;
+        if (range.highlight === true) span.highlight = true;
+        if (Number.isInteger(range.size) && range.size >= 12 && range.size <= 40) span.size = range.size;
+        if (span.bold || span.highlight || span.size) result.push(span);
+      }
+      return result;
+    }
+
+    function editorRuns(field) {
+      const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+      const runs = [];
+      let offset = 0;
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const style = node.parentElement.closest("[data-run]")?.dataset;
+        const end = offset + node.length;
+        if (end > offset) runs.push({
+          start: offset, end, bold: Boolean(style?.bold), highlight: Boolean(style?.highlight), size: Number(style?.size) || 0
+        });
+        offset = end;
+      }
+      return runs;
+    }
+
+    function textStyles(field) {
+      return checkedStyles(editorRuns(field), field.textContent);
+    }
+
+    function setEditorText(field, text, styles = []) {
+      const content = document.createDocumentFragment();
+      let offset = 0;
+      for (const range of checkedStyles(styles, text)) {
+        if (offset < range.start) content.append(text.slice(offset, range.start));
+        const span = document.createElement("span");
+        span.dataset.run = "";
+        if (range.bold) {
+          span.dataset.bold = "1";
+          span.style.fontWeight = "700";
+        }
+        if (range.highlight) {
+          span.dataset.highlight = "1";
+          span.style.backgroundColor = "#ffeb90";
+        }
+        if (range.size) {
+          span.dataset.size = String(range.size);
+          span.style.fontSize = range.size + "px";
+        }
+        span.textContent = text.slice(range.start, range.end);
+        content.append(span);
+        offset = range.end;
+      }
+      if (offset < text.length) content.append(text.slice(offset));
+      field.replaceChildren(content);
+    }
+
+    function selectedOffsets(field) {
+      const selection = window.getSelection();
+      if (!selection.rangeCount) return null;
+      const range = selection.getRangeAt(0);
+      if (!field.contains(range.commonAncestorContainer)) return null;
+      const prefix = range.cloneRange();
+      prefix.selectNodeContents(field);
+      prefix.setEnd(range.startContainer, range.startOffset);
+      const start = prefix.toString().length;
+      return { start, end: start + range.toString().length };
+    }
+
+    function selectOffsets(field, start, end) {
+      const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      range.selectNodeContents(field);
+      let offset = 0;
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const next = offset + node.length;
+        if (start >= offset && start <= next) range.setStart(node, start - offset);
+        if (end <= next) {
+          range.setEnd(node, end - offset);
+          break;
+        }
+        offset = next;
+      }
+      field.focus({ preventScroll: true });
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    function updateEditor(field, text, styles, start, end = start) {
+      setEditorText(field, text, styles);
+      selectOffsets(field, start, end);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function formatSelection(field, start, end, action) {
+      const runs = editorRuns(field);
+      const covered = runs.filter(run => run.start < end && run.end > start);
+      const enable = !covered.every(run => run[action]);
+      const styles = [];
+      for (const run of runs) {
+        if (run.end <= start || run.start >= end) {
+          styles.push(run);
+          continue;
+        }
+        if (run.start < start) styles.push({ ...run, end: start });
+        const part = { ...run, start: Math.max(run.start, start), end: Math.min(run.end, end) };
+        if (action === "larger" || action === "smaller") {
+          const size = (run.size || 17) + (action === "larger" ? 2 : -2);
+          part.size = Math.min(40, Math.max(12, size));
+        } else part[action] = enable;
+        styles.push(part);
+        if (run.end > end) styles.push({ ...run, start: end });
+      }
+      updateEditor(field, field.textContent, styles, start, end);
+    }
+
+    // Apply ordered, non-overlapping text replacements without moving styles onto list markers.
+    function replaceTextRanges(field, changes, start, end) {
+      const text = field.textContent;
+      const runs = textStyles(field);
+      const styles = [];
+      let result = "";
+      let offset = 0;
+      let index = 0;
+      function keep(until) {
+        const shift = result.length - offset;
+        for (; index < runs.length && runs[index].start < until; index++) {
+          const run = runs[index];
+          const left = Math.max(offset, run.start);
+          const right = Math.min(until, run.end);
+          if (left < right) styles.push({ ...run, start: left + shift, end: right + shift });
+          if (run.end > until) break;
+        }
+        result += text.slice(offset, until);
+      }
+      for (const change of changes) {
+        keep(change.start);
+        result += change.value;
+        offset = change.end;
+      }
+      keep(text.length);
+      updateEditor(field, result, styles, start, end);
+    }
+
+    function listLine(line) {
+      const match = /^( {0,4})(\d+(?:\.\d+){0,2}\.|•|-)[ \u00a0]/.exec(line);
+      if (!match) return { type: "", level: 0, prefix: "" };
+      const type = match[2] === "•" ? "bullet" : match[2] === "-" ? "dash" : "number";
+      const level = type === "number" ? match[2].split(".").length - 2 : Math.floor(match[1].length / 2);
+      return { type, level, prefix: match[0] };
+    }
+
+    function listPrefix(type, level, counters) {
+      counters.length = level + 1;
+      for (let i = 0; i < level; i++) counters[i] ||= 1;
+      counters[level] = (counters[level] || 0) + 1;
+      const marker = type === "number" ? counters.join(".") + "." : type === "bullet" ? "•" : "-";
+      return "  ".repeat(level) + marker + " ";
+    }
+
+    function changeList(field, start, end, action) {
+      const text = field.textContent;
+      const lines = text.split("\n");
+      const first = text.slice(0, start).split("\n").length - 1;
+      const last = text.slice(0, Math.max(start, end - 1)).split("\n").length - 1;
+      const rows = lines.map(listLine);
+      const remove = rows.slice(first, last + 1).every(row => row.type === action);
+      const changes = [];
+      const counters = [];
+      let offset = 0;
+      let shift = 0;
+      let left = start;
+      for (const [i, line] of lines.entries()) {
+        let { type, level, prefix } = rows[i];
+        if (i >= first && i <= last) {
+          if (action === "indent" || action === "outdent") {
+            if (!type && action === "indent") type = "number";
+            level = Math.max(0, Math.min(2, level + (action === "indent" ? 1 : -1)));
+          } else if (action !== "renumber") type = remove ? "" : action;
+        }
+        if (!type || (i && rows[i - 1].type !== type && rows[i - 1].level === level)) counters.length = level;
+        const next = type ? listPrefix(type, level, counters) : "";
+        rows[i].type = type;
+        if (i >= first && next !== prefix) {
+          changes.push({ start: offset, end: offset + prefix.length, value: next });
+          const diff = next.length - prefix.length;
+          if (i === first) left = Math.max(start + diff, offset + next.length);
+          if (i <= last) shift += diff;
+        }
+        offset += line.length + 1;
+        if (i >= last && !rows[i + 1]?.type) break;
+      }
+      if (!changes.length) return selectOffsets(field, start, end);
+      const right = Math.max(left, end + shift);
+      replaceTextRanges(field, changes, left, right);
+    }
+
+    function continueList(field, event) {
+      if (event.isComposing || !["insertParagraph", "insertLineBreak"].includes(event.inputType)) return;
+      const selection = selectedOffsets(field);
+      if (!selection || selection.start !== selection.end) return;
+      const { start } = selection;
+      const current = field.textContent.slice(0, start).split("\n").at(-1);
+      const { type, prefix } = listLine(current);
+      if (!type) return;
+      event.preventDefault();
+      if (current === prefix && (!field.textContent[start] || field.textContent[start] === "\n")) {
+        const from = start - prefix.length;
+        replaceTextRanges(field, [{ start: from, end: start, value: "" }], from);
+        return;
+      }
+      const value = "\n" + prefix.replace(/\d+(?=\. $)/, n => String(Number(n) + 1));
+      replaceTextRanges(field, [{ start, end: start, value }], start + value.length);
+      changeList(field, start + value.length, start + value.length, "renumber");
+    }
+
+    // Some WebViews paste a paragraph as a div even in a plaintext-only editor.
+    // Store its boundary as a newline so the selection and style indices still agree.
+    function normalizeLines(field) {
+      if (!field.querySelector("div, p, br")) return;
+      function flatten(root) {
+        for (const br of root.querySelectorAll("br")) br.replaceWith(br.nextSibling ? "\n" : "");
+        for (const block of root.querySelectorAll("div, p")) {
+          const before = block.previousSibling ? "\n" : "";
+          block.replaceWith(before, ...block.childNodes);
+        }
+      }
+      const selection = window.getSelection();
+      const inside = selection.rangeCount && field.contains(selection.anchorNode);
+      let caret = 0;
+      if (inside) {
+        const prefix = selection.getRangeAt(0).cloneRange();
+        prefix.selectNodeContents(field);
+        prefix.setEnd(selection.focusNode, selection.focusOffset);
+        const content = prefix.cloneContents();
+        flatten(content);
+        caret = content.textContent.length;
+      }
+      flatten(field);
+      if (inside) selectOffsets(field, caret, caret);
+    }
+
+    function setupTextTools(field) {
+      const note = field.closest(".note-form");
+      field.addEventListener("input", event => { if (!event.isComposing) normalizeLines(field); });
+      field.addEventListener("compositionend", () => normalizeLines(field));
+      const tools = createElement("div", "format-tools");
+      tools.setAttribute("role", "toolbar");
+      tools.setAttribute("aria-label", "选中文字操作");
+      if (note) note.querySelector(".note-actions").after(tools);
+      else field.before(tools);
+      function add(action, icon, label) {
+        const button = createElement("button", "", icon);
+        button.type = "button";
+        button.dataset.format = action;
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        tools.append(button);
+      }
+      if (note) {
+        add("todo", "☑", "列为待办");
+        add("smaller", "A−", "减小字号");
+        add("larger", "A+", "增大字号");
+        add("bold", "B", "切换粗体");
+      }
+      add("highlight", "", "切换高亮");
+      const lists = ["number", "bullet", "dash", "outdent", "indent"];
+      add("number", "1.", "数字序号");
+      add("bullet", "●", "实心圆列表");
+      add("dash", "−", "短横线列表");
+      add("outdent", "⇤", "减少一级缩进");
+      add("indent", "⇥", "增加一级缩进，最多三级");
+      if (desktopApp || (!androidApp && !matchMedia("(pointer: coarse)").matches)) {
+        add("copy", "", "复制");
+        add("cut", "✂", "剪切");
+        add("paste", "", "粘贴");
+      } else add("paste-image", "▧", "粘贴图片");
+      let snapshot;
+      tools.addEventListener("pointercancel", () => { snapshot = null; });
+      tools.addEventListener("pointerdown", event => {
+        snapshot = selectedOffsets(field);
+        if (event.pointerType === "mouse") event.preventDefault();
+      });
+      tools.addEventListener("click", async event => {
+        const action = event.target.closest("button")?.dataset.format;
+        if (!action) return;
+        const selection = snapshot || selectedOffsets(field);
+        snapshot = null;
+        if (action === "paste-image") {
+          if (window.pastePhoneImage) return window.pastePhoneImage(field);
+          try {
+            if (!await pasteClipboardImages(field)) announce("剪贴板中没有可用图片");
+          } catch { announce("请在正文中长按粘贴图片"); }
+          return;
+        }
+        if (!selection || (selection.start === selection.end && action !== "paste" && !lists.includes(action))) {
+          announce("请先选中文字");
+          return;
+        }
+        const { start, end } = selection;
+        if (lists.includes(action)) return changeList(field, start, end, action);
+        const original = field.textContent;
+        const text = original.slice(start, end);
+        if (action === "todo") {
+          if (!text.trim()) return;
+          openTaskEditor(null, true);
+          setEditorText(taskText, text.trim());
+          taskDate.value = dateKey(new Date());
+          return;
+        }
+        if (["copy", "cut", "paste"].includes(action)) {
+          try {
+            let value = "";
+            if (action === "paste") {
+              if (await pasteClipboardImages(field)) return;
+              value = (await navigator.clipboard.readText()).replace(/\r\n?/g, "\n");
+            } else await navigator.clipboard.writeText(text);
+            if (action === "copy" || (action === "paste" && !value)) return;
+            if (!field.getClientRects().length || field.textContent !== original) return;
+            replaceTextRanges(field, [{ start, end, value }], start + value.length);
+          } catch { announce("无法访问剪贴板，请使用键盘快捷键"); }
+          return;
+        }
+        formatSelection(field, start, end, action);
+      });
+      field.addEventListener("beforeinput", event => continueList(field, event));
+      field.addEventListener("keydown", event => {
+        if (note && (event.ctrlKey || event.metaKey) && !event.isComposing && ["z", "y"].includes(event.key.toLowerCase())) {
+          event.preventDefault();
+          const redo = event.shiftKey || event.key.toLowerCase() === "y";
+          note.querySelector(redo ? '[data-history="redo"]' : '[data-history="undo"]').click();
+          const end = field.textContent.length;
+          selectOffsets(field, end, end);
+          return;
+        }
+        if (event.key === "Tab" && !event.isComposing) {
+          const range = selectedOffsets(field);
+          if (range && listLine(field.textContent.slice(0, range.start).split("\n").at(-1)).type) {
+            event.preventDefault();
+            changeList(field, range.start, range.end, event.shiftKey ? "outdent" : "indent");
+          }
+        }
+        if (note && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
+          event.preventDefault();
+          const range = selectedOffsets(field);
+          if (range && range.start !== range.end) formatSelection(field, range.start, range.end, "bold");
+        }
+      });
+    }
+    for (const field of [bodyInput, detailBody, taskText]) setupTextTools(field);
+
     function noteFields(note, title, body, tags, files) {
       const stamp = note.querySelector("time");
       const count = note.querySelector(".note-length");
@@ -4067,7 +4604,7 @@
       const history = [];
       let position = -1;
       function refresh() {
-        count.textContent = Array.from(body.value.replace(/\s/g, "")).length + " 字";
+        count.textContent = Array.from(body.textContent.replace(/\s/g, "")).length + " 字";
         summary.textContent = parseTags(tags.value).join(" · ");
         undo.disabled = position <= 0;
         redo.disabled = position >= history.length - 1;
@@ -4075,9 +4612,11 @@
       function remember(event) {
         if (event?.isComposing) return;
         const current = history[position];
-        if (current && current.title === title.value && current.body === body.value) return;
+        const styles = textStyles(body);
+        if (current && current.title === title.value && current.body === body.textContent &&
+            JSON.stringify(current.styles) === JSON.stringify(styles)) return;
         history.splice(position + 1);
-        history.push({ title: title.value, body: body.value });
+        history.push({ title: title.value, body: body.textContent, styles });
         if (history.length > 60) history.shift();
         position = history.length - 1;
         refresh();
@@ -4087,7 +4626,7 @@
         if (!item) return;
         position += offset;
         title.value = item.title;
-        body.value = item.body;
+        setEditorText(body, item.body, item.styles);
         title.setCustomValidity("");
         refresh();
         if (note === detailForm) detailAutosave.schedule();
@@ -4128,7 +4667,7 @@
 
     function renderEntryDetail(entry) {
       detailTitle.value = entry.title;
-      detailBody.value = entry.body;
+      setEditorText(detailBody, entry.body, entry.styles);
       detailTags.setCustomValidity("");
       detailTags.value = entry.tags.join("，");
       resetDetailNote(entry.createdAt);
@@ -4715,9 +5254,11 @@
       const edit = createElement("button", "todo-edit");
       edit.type = "button";
       edit.dataset.taskKey = task.storageKey;
+      const title = createElement("span", "todo-title");
+      setEditorText(title, task.text, task.styles);
       edit.append(
         createElement("span", "todo-time", formatTimeRange(task.startTime, task.endTime)),
-        createElement("span", "todo-title", task.text)
+        title
       );
       if (task.files.length) edit.append(createElement("span", "todo-files", task.files.length + " 个附件"));
       edit.append(createElement("span", "entry-open"));
@@ -4897,7 +5438,8 @@
         taskTitleList.replaceChildren(createElement("p", "task-index-empty", "当天暂无日程"));
       } else {
         const titleButtons = [...orderedTasks].sort(pinnedFirst).map(task => {
-          const button = createElement("button", "task-title-button", task.text);
+        const button = createElement("button", "task-title-button");
+        setEditorText(button, task.text, task.styles);
           button.type = "button";
           button.dataset.taskKey = task.storageKey;
           button.classList.toggle("is-complete", task.completed);
@@ -4968,6 +5510,9 @@
     const tagDrawer = document.getElementById("tag-drawer");
     const tagToggle = document.getElementById("tag-toggle");
     const tagFilter = document.getElementById("tag-filter");
+    const tagScope = document.getElementById("tag-scope");
+    const subtagToggle = document.getElementById("subtag-toggle");
+    const subtagLabel = document.getElementById("subtag-label");
     const tagCreate = document.getElementById("tag-create");
     const tagName = document.getElementById("tag-name");
     const tagDone = document.getElementById("tag-done");
@@ -5020,8 +5565,12 @@
         }
       }
       for (const tag of [...savedTagNames(), ...pickedTags]) tagPaths(tag).forEach(include);
-      if (!counts.has(selectedTag)) selectedTag = "";
-      tagFilter.hidden = !selectedTag;
+      if (!children.has(selectedTag)) includeSubtags = false;
+      if (selectedTag && !counts.has(selectedTag)) {
+        selectedTag = "";
+        renderList();
+      }
+      tagScope.hidden = !selectedTag;
       tagFilter.textContent = selectedTag;
       tagToggle.classList.toggle("active", Boolean(selectedTag));
       tagHint.hidden = counts.size > 0;
@@ -5068,6 +5617,7 @@
 
     function selectTag(tag) {
       selectedTag = tag ? tagPaths(tag).at(-1) : "";
+      includeSubtags = false;
       renderTags();
       renderList();
     }
@@ -5134,6 +5684,10 @@
 
     tagToggle.onclick = () => openTags();
     tagFilter.onclick = () => selectTag("");
+    subtagToggle.onclick = () => {
+      includeSubtags = !includeSubtags;
+      renderList();
+    };
     document.getElementById("tag-add").onclick = () => startTag("");
     document.getElementById("tag-cancel").onclick = () => { tagCreate.hidden = true; };
     tagDrawer.addEventListener("click", event => {
@@ -5451,9 +6005,11 @@
         createElement("span", "file-type", entry.files.length ? `${entry.files.length} 个附件` : "文本日志"),
         createElement("span", "", dateTimeShortFormatter.format(new Date(entry.createdAt)))
       );
+      const preview = createElement("span", "entry-preview");
+      setEditorText(preview, entry.body || "正文为空", entry.styles);
       copy.append(
         createElement("span", "entry-title", entry.title),
-        createElement("span", "entry-preview", entry.body || "正文为空"),
+        preview,
         meta
       );
       openButton.append(copy, createElement("span", "entry-open"));
@@ -5496,10 +6052,23 @@
     function renderList() {
       const query = searchable(search.value.trim());
       const hasFilters = Boolean(query || selectedTag);
-      const visible = entries.filter(entry =>
-        (!selectedTag || entry.tags.some(tag => matchesTag(tag, selectedTag))) &&
-        (!query || [entry.title, entry.body, ...entry.tags].some(text => searchable(text).includes(query)))
-      );
+      let subtagCount = 0;
+      const visible = entries.filter(entry => {
+        if (query && ![entry.title, entry.body, ...entry.tags].some(text => searchable(text).includes(query))) return false;
+        if (!selectedTag) return true;
+        // A journal tagged with both the parent and a child belongs in the direct results once.
+        let descendant = false;
+        for (const tag of entry.tags) {
+          const paths = tagPaths(tag);
+          if (paths.at(-1) === selectedTag) return true;
+          if (paths.includes(selectedTag)) descendant = true;
+        }
+        if (descendant) subtagCount++;
+        return descendant && includeSubtags;
+      });
+      subtagToggle.hidden = subtagCount === 0;
+      subtagToggle.setAttribute("aria-expanded", String(includeSubtags));
+      subtagLabel.textContent = (includeSubtags ? "收起" : "展开") + "子标签日志（" + subtagCount + "）";
       entriesList.replaceChildren(...visible.sort(pinnedFirst).map(makeEntryCard));
       resultCount.textContent = hasFilters ? `${visible.length} / ${entries.length} 条日志` : `${entries.length} 条日志`;
       empty.hidden = visible.length > 0;
@@ -5508,6 +6077,10 @@
       emptyIcon.className = hasFilters ? "icon icon-search" : "icon icon-book";
       emptyHeading.textContent = hasFilters ? "没有找到匹配的日志" : "还没有日志";
       emptyMessage.textContent = hasFilters ? "试试其他关键词或标签。" : "保存日志时会自动记录时间。";
+      if (subtagCount) {
+        emptyHeading.textContent = query ? "当前标签下没有匹配的日志" : "日志都在子标签里";
+        emptyMessage.textContent = "展开子标签可查看 " + subtagCount + " 条日志。";
+      }
       firstEntry.hidden = hasFilters;
       clearFilters.hidden = !hasFilters;
     }
@@ -5552,7 +6125,7 @@
       pendingEntryFiles = [];
       form.reset();
       titleInput.value = entry ? entry.title : "";
-      bodyInput.value = entry ? entry.body : "";
+      setEditorText(bodyInput, entry?.body || "", entry?.styles);
       tagsInput.setCustomValidity("");
       tagsInput.value = entry ? entry.tags.join("，") : selectedTag;
       entryFile.value = "";
@@ -5570,7 +6143,7 @@
       const name = editingTodo ? "待办" : categories[category];
       taskEditorHeading.textContent = (editingTaskKey ? "编辑" : "添加") + name;
       document.getElementById("task-text-label").textContent = name + "标题";
-      taskText.placeholder = { task: "写下当天要做的事", personal: "例如，去游泳", birthday: "例如，妈妈的生日" }[category];
+      taskText.dataset.placeholder = { task: "写下当天要做的事", personal: "例如，去游泳", birthday: "例如，妈妈的生日" }[category];
       taskSubmit.textContent = editingTaskKey ? "保存修改" : "添加" + name;
       deleteTaskButton.textContent = "删除" + name;
       taskCompleted.closest("label").hidden = category !== "task";
@@ -5593,11 +6166,10 @@
       taskForm.querySelector(".dialog-actions [data-close]").textContent = task ? "关闭" : "取消";
       taskOriginalFiles = task ? task.files : [];
       pendingTaskFiles = [];
-      taskText.value = task ? task.text : "";
+      setEditorText(taskText, task?.text || "", task?.styles);
       taskStart.value = task ? task.startTime : (fromTodo ? "" : "09:00");
       taskEnd.value = task ? task.endTime : (fromTodo ? "" : "10:00");
       taskEnd.setCustomValidity("");
-      taskText.setCustomValidity("");
       taskCompleted.checked = task ? task.completed : false;
       taskLead.set(task?.reminder);
       taskFile.value = "";
@@ -5633,17 +6205,14 @@
         else dialog.close();
       });
     }
-    for (const field of [titleInput, bodyInput]) {
-      field.addEventListener("input", () => field.setCustomValidity(""));
-    }
-    taskText.addEventListener("input", () => taskText.setCustomValidity(""));
+    titleInput.addEventListener("input", () => titleInput.setCustomValidity(""));
     taskStart.addEventListener("input", () => taskEnd.setCustomValidity(""));
     taskEnd.addEventListener("input", () => taskEnd.setCustomValidity(""));
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const title = titleInput.value.trim();
-      const body = bodyInput.value;
+      const body = bodyInput.textContent;
       titleInput.setCustomValidity(title ? "" : "请输入标题。");
       if (!form.reportValidity()) return;
 
@@ -5654,6 +6223,7 @@
       const entry = {
         title,
         body,
+        styles: textStyles(bodyInput),
         tags: parseTags(tagsInput.value),
         pinnedAt: pinTime(existing),
         files: allFiles,
@@ -5797,8 +6367,11 @@
     }
 
     async function persistTask(manual, unchanged) {
-      const text = taskText.value.trim();
-      taskText.setCustomValidity(text ? "" : "请填写标题。");
+      const text = taskText.textContent;
+      if (!text.trim()) {
+        if (manual) taskText.focus();
+        throw new Error("请填写标题。");
+      }
       taskEnd.setCustomValidity(timeRangeError(taskStart.value, taskEnd.value));
       if (!(manual ? taskForm.reportValidity() : taskForm.checkValidity())) return false;
       const existing = tasks.find(task => task.storageKey === editingTaskKey);
@@ -5806,7 +6379,7 @@
       const category = taskForm.elements.category.value;
       const key = editingTaskKey || taskStoragePrefix + randomId();
       const data = {
-        date, text, category,
+        date, text, category, styles: textStyles(taskText),
         pinnedAt: pinTime(existing),
         reminder: category === "task" ? taskLead.value() : "",
         startTime: taskStart.value,
@@ -5831,7 +6404,7 @@
       detailTitle.setCustomValidity(title ? "" : "请输入标题。");
       if (!(manual ? detailForm.reportValidity() : detailForm.checkValidity())) return false;
       const data = {
-        title, body: detailBody.value, tags: parseTags(detailTags.value),
+        title, body: detailBody.textContent, styles: textStyles(detailBody), tags: parseTags(detailTags.value),
         pinnedAt: pinTime(entry), files: detailOriginalFiles,
         createdAt: entry.createdAt, updatedAt: new Date().toISOString()
       };
@@ -6381,7 +6954,6 @@
     }
     connectFilePicker(entryFile, "entry-file-button", files => {
       addPendingAttachments(files, pendingEntryFiles, entryFileList, [], entryFileStatus);
-      if (pendingEntryFiles.length) bodyInput.setCustomValidity("");
     });
     connectFilePicker(taskFile, "task-file-button", files => {
       addPendingAttachments(files, pendingTaskFiles, taskFileList, taskOriginalFiles, taskFileStatus);
@@ -6389,7 +6961,6 @@
     });
     connectFilePicker(detailFileInput, "detail-file-button", files => {
       addPendingAttachments(files, pendingDetailFiles, detailFileList, detailOriginalFiles, detailFileStatus);
-      if (pendingDetailFiles.length) detailBody.setCustomValidity("");
     });
     document.getElementById("detail-attachments").addEventListener("close", () => {
       if (pendingDetailFiles.length) detailAutosave.schedule();
@@ -6399,9 +6970,7 @@
       detailAutosave.schedule();
       if (await detailAutosave.flush(true)) announce("日志已更新");
     });
-    for (const field of [detailTitle, detailBody]) {
-      field.addEventListener("input", () => field.setCustomValidity(""));
-    }
+    detailTitle.addEventListener("input", () => detailTitle.setCustomValidity(""));
     document.addEventListener("click", event => {
       const button = event.target.closest("button[data-file-viewer-id]");
       if (!button) return;
@@ -6444,19 +7013,18 @@
         announce("这条日志已在别处更改，请返回列表查看。");
         return;
       }
-      if (!entry || !window.confirm(`确定删除日志“${entry.title}”吗？`)) return;
+      if (!entry || !window.confirm(`将日志“${entry.title}”移入回收站？15 天内可恢复。`)) return;
       try {
-        if (!await detailAutosave.beforeDelete()) return;
-        saveRecord(entry.storageKey, null);
+        if (!await detailAutosave.flush(true) || !await detailAutosave.beforeDelete()) return;
+        moveToTrash(entry.storageKey);
         detailAutosave.open("");
       } catch {
         announce("删除失败，请检查浏览器存储权限。");
         return;
       }
       await closeEntryDetail();
-      await deleteStoredFiles(detailOriginalFiles).catch(() => {});
       refreshEntries();
-      announce("日志已删除");
+      announce("日志已移至回收站");
     });
 
     for (const tab of moduleTabs.querySelectorAll("[data-view]")) {
@@ -6509,7 +7077,7 @@
       const key = checkbox.dataset.taskKey;
       try {
         const task = JSON.parse(localStorage.getItem(key));
-        if (task && !task._deleted) {
+        if (task && !task._deleted && !task.trashedAt) {
           task.completed = checkbox.checked;
           saveRecord(key, task);
           announce("已完成，可在当天日程中重新打开");
@@ -6530,18 +7098,23 @@
         taskSaveError.hidden = false;
         return;
       }
-      if (task && window.confirm("确定删除这条" + categories[task.category] + "吗？")) {
-        if (!await taskAutosave.beforeDelete()) return;
-        saveRecord(task.storageKey, null);
+      if (task && window.confirm("将这条" + categories[task.category] + "移入回收站？15 天内可恢复。")) {
+        if (!await taskAutosave.flush(true) || !await taskAutosave.beforeDelete()) return;
+        try { moveToTrash(task.storageKey); }
+        catch {
+          taskSaveError.textContent = "移入回收站失败，请检查本机存储空间。";
+          taskSaveError.hidden = false;
+          return;
+        }
         taskAutosave.open("");
         taskEditor.close();
-        await deleteStoredFiles(taskOriginalFiles).catch(() => {});
         refreshTasks();
-        announce(categories[task.category] + "已删除");
+        announce(categories[task.category] + "已移至回收站");
       }
     });
 
     window.addEventListener("storage", event => {
+      if (event.key === null || event.key.startsWith(storagePrefix) || event.key.startsWith(taskStoragePrefix)) refreshTrash();
       if (event.key === null || event.key.startsWith(storagePrefix)) refreshEntries();
       if (event.key === tagCatalogKey) renderTags();
       if (event.key === null || event.key.startsWith(threadPrefix) || event.key.startsWith(memoryPrefix)) refreshAssistant();
@@ -6577,19 +7150,23 @@
         return { id, name, size, type: typeof type === "string" ? type : "" };
       });
       const { createdAt, updatedAt, title, body, tags, text, date, startTime, endTime, completed } = record;
+      const extra = {};
+      const styles = checkedStyles(record.styles, key.startsWith("shiji:entry:") ? body || "" : text || "");
+      if (styles.length) extra.styles = styles;
+      if (Number.isSafeInteger(record.trashedAt) && record.trashedAt > 0) extra.trashedAt = record.trashedAt;
       if (key.startsWith("shiji:entry:")) {
         if (typeof title !== "string" || typeof body !== "string" ||
             !Array.isArray(tags) || !tags.every(tag => typeof tag === "string" && tag)) {
           throw new Error("日志格式不正确。");
         }
-        return { title, body, tags, files, createdAt, pinnedAt: pinTime(record), updatedAt: typeof updatedAt === "string" ? updatedAt : "" };
+        return { title, body, tags, files, createdAt, ...extra, pinnedAt: pinTime(record), updatedAt: typeof updatedAt === "string" ? updatedAt : "" };
       }
       if (typeof text !== "string" || !text.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
           ![startTime, endTime].every(time => time === "" || /^\d{2}:\d{2}$/.test(time))) {
         throw new Error("任务格式不正确。");
       }
       const category = Object.hasOwn(categories, record.category) ? record.category : "task";
-      return { text, date, startTime, endTime, category, completed: Boolean(completed), files, createdAt, pinnedAt: pinTime(record), reminder: validLead(record.reminder) };
+      return { text, date, startTime, endTime, category, completed: Boolean(completed), files, createdAt, ...extra, pinnedAt: pinTime(record), reminder: validLead(record.reminder) };
     }
 
     function uniqueAttachments(records) {
@@ -6617,7 +7194,7 @@
       document.getElementById("migration-summary").textContent =
         logs.length + " 条日志 · " + schedule.length + " 项日程 · " + tables.length + " 份课表 · " +
         chatCount + " 个对话 · " + memoryCount + " 条记忆 · " + count + " 个附件";
-      exportPackage.disabled = !logs.length && !schedule.length && !tables.length && !chatCount && !memoryCount;
+      exportPackage.disabled = !logs.length && !schedule.length && !tables.length && !chatCount && !memoryCount && !savedTagNames().length;
     }
 
     // 文件头和清单后直接拼接原始文件，避免图片和文档转成 Base64 后占用额外空间。
@@ -6636,7 +7213,8 @@
         blobs.push(stored.blob);
         hashes.push(await fileHash(stored.blob));
       }
-      const manifest = new Blob([JSON.stringify({ records, hashes, archive: Boolean(archive) })]);
+      const tags = archive ? undefined : savedTagNames();
+      const manifest = new Blob([JSON.stringify({ records, hashes, tags, archive: Boolean(archive) })]);
       const size = new DataView(new ArrayBuffer(4));
       size.setUint32(0, manifest.size);
       return new Blob(["SHIJI1", size, manifest, ...blobs], { type: "application/octet-stream" });
@@ -6653,8 +7231,9 @@
       if (header.byteLength !== 10 || new TextDecoder().decode(header.slice(0, 6)) !== "SHIJI1") throw invalid;
       let offset = 10 + new DataView(header).getUint32(6);
       if (offset > file.size || offset > 32 * 1024 * 1024) throw invalid;
-      const { records, hashes, archive } = JSON.parse(await file.slice(10, offset).text());
-      if (!Array.isArray(records) || !Array.isArray(hashes)) throw invalid;
+      const { records, hashes, archive, tags = [] } = JSON.parse(await file.slice(10, offset).text());
+      if (!Array.isArray(records) || !Array.isArray(hashes) || !Array.isArray(tags) ||
+          !tags.every(tag => typeof tag === "string" && tag.trim())) throw invalid;
       const items = new Map();
       for (const { key, data } of records) {
         if (typeof key !== "string" || items.has(scope + key)) throw invalid;
@@ -6668,17 +7247,20 @@
         offset += metadata.size;
       }
       if (offset !== file.size || hashes.length !== files.size) throw invalid;
-      return { items, files, archive };
+      return { items, files, archive, tags };
     }
 
-    async function mergePackage({ items, files }) {
+    async function mergePackage({ items, files, tags = [] }) {
       const existing = new Map();
       const fresh = [...items].filter(([key]) => {
         const raw = localStorage.getItem(key);
         existing.set(key, raw);
         return raw === null || JSON.parse(raw)?._deleted;
       });
-      if (!fresh.length) return "所有记录已存在，已跳过。";
+      const existingTags = savedTagNames();
+      const mergedTags = [...new Set([...existingTags, ...tags])];
+      const tagCount = mergedTags.length - existingTags.length;
+      if (!fresh.length && !tagCount) return "所有记录已存在，已跳过。";
       const newFiles = [];
       for (const metadata of uniqueAttachments(fresh.map(([, item]) => item))) {
         const stored = await readCachedFile(metadata.id);
@@ -6696,6 +7278,9 @@
           saveRecord(key, data);
           added.push(key);
         }
+        if (tagCount) {
+          localStorage.setItem(tagCatalogKey, JSON.stringify(mergedTags));
+        }
       } catch (error) {
         for (const key of added) {
           if (existing.get(key) === null) localStorage.removeItem(key);
@@ -6707,7 +7292,8 @@
       refreshEntries();
       refreshTasks();
       refreshAssistant();
-      return "已导入 " + added.length + " 条，跳过已有记录 " + (items.size - added.length) + " 条。";
+      return "已导入 " + added.length + " 条，跳过已有记录 " + (items.size - added.length) + " 条。" +
+        (tagCount ? "新增 " + tagCount + " 个标签。" : "");
     }
 
     async function runMigration(operation) {
@@ -6764,10 +7350,192 @@
 
     const syncNowButton = document.getElementById("sync-now");
     const cursorKey = scope + "shiji:cursor";
+    const lastSyncKey = scope + "shiji:last-sync";
+
+    const backupSection = document.getElementById("cloud-backup");
+    const backupState = document.getElementById("backup-state");
+    const backupCheck = document.getElementById("backup-check");
+    const backupFiles = document.getElementById("backup-files");
+    const backupResult = document.getElementById("backup-result");
+    const backupRecover = document.getElementById("backup-recover");
+    const backupKey = scope + "shiji:cloud-backup";
+    let backupDatabase;
+    let backupJob;
+    let backupRetryAt = 0;
+    let backupRequested = false;
+    let accountName = "";
     let cloudApp;
     let syncTimer;
     let syncing;
     let conflictNotice = "";
+
+    // Separate from the disposable attachment cache. Synchronised deletions never remove these copies.
+    async function backupStore(operation, mode = "readonly") {
+      if (!account || localStorage.getItem(accountKey) !== account || changingAccount) {
+        throw new Error("账号已切换");
+      }
+      if (!backupDatabase) {
+        backupDatabase = new Promise((resolve, reject) => {
+          const request = indexedDB.open(scope + "shiji-cloud-backup-v1", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("files", { keyPath: "id" });
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        }).catch(error => { backupDatabase = null; throw error; });
+      }
+      const database = await backupDatabase;
+      return new Promise((resolve, reject) => {
+        const transaction = database.transaction("files", mode);
+        const request = operation(transaction.objectStore("files"));
+        transaction.oncomplete = () => resolve(request.result);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    }
+
+    async function backupObject(bucket, object, metadata, verify) {
+      const id = object.name.slice(account.length + 1);
+      const info = object.metadata || {};
+      const version = info.eTag || info.etag || object.updated_at;
+      const size = Number(info.size ?? info.contentLength);
+      const saved = await backupStore(store => store.get(id));
+      if (version && saved?.version === version && saved.blob.size === size &&
+          (!verify || await fileHash(saved.blob) === saved.hash)) {
+        if (metadata && saved.name !== metadata.name) {
+          await backupStore(store => store.put({ ...saved, name: metadata.name }), "readwrite");
+        }
+        return;
+      }
+      const { data, error } = await bucket.download(object.name);
+      if (error || !(data instanceof Blob) || (Number.isFinite(size) && size !== data.size)) {
+        throw new Error("下载未完成");
+      }
+      const name = metadata?.name || saved?.name || id.split("/").pop();
+      const blob = data.slice(0, data.size, metadata?.type || data.type);
+      const record = { id, name, version, size: blob.size, blob, hash: await fileHash(blob), saved: Date.now() };
+      await backupStore(store => store.put(record), "readwrite");
+    }
+
+    async function copyCloudFiles(verify) {
+      const app = await signedInApp();
+      const bucket = app.storage.from("shiji-files");
+      const prefix = account + "/";
+      const attachments = uniqueAttachments([...readEntries(), ...readTasks(), ...readTrash()]);
+      const names = new Map(attachments.map(file => [file.id, file]));
+      const seen = new Set();
+      const cursors = new Set();
+      let cursor;
+      let failed = 0;
+      do {
+        if (changingAccount || localStorage.getItem(accountKey) !== account) throw new Error("账号已切换");
+        const { data, error } = await bucket.list(prefix, { limit: 100, withDelimiter: false, cursor });
+        if (error || !Array.isArray(data?.objects)) throw new Error("文件清单读取失败");
+        for (const object of data.objects) {
+          if (!object.name?.startsWith(prefix) || object.name.endsWith("/") || seen.has(object.name)) continue;
+          seen.add(object.name);
+          backupState.textContent = "正在核对第 " + seen.size + " 个云端文件…";
+          try {
+            await backupObject(bucket, object, names.get(object.name.slice(prefix.length)), verify);
+          } catch (error) {
+            if (error.name === "QuotaExceededError" || changingAccount || !navigator.onLine) throw error;
+            failed++;
+          }
+        }
+        if (!data.hasNext) break;
+        cursor = data.nextCursor;
+        if (!cursor || cursors.has(cursor)) throw new Error("文件清单不完整");
+        cursors.add(cursor);
+      } while (true);
+      if (failed) throw new Error("部分原件未完成");
+      const completed = { time: Date.now(), count: seen.size };
+      localStorage.setItem(backupKey, JSON.stringify(completed));
+      showBackupTime(completed);
+    }
+
+    function showBackupTime(summary) {
+      if (summary?.time) backupState.textContent = "已备份 " + summary.count + " 个云端文件 · " +
+        new Date(summary.time).toLocaleString("zh-CN", { hour12: false });
+    }
+
+    function backupCloudFiles(force = false, verify = false) {
+      if (!account || changingAccount) return;
+      if (backupJob) {
+        if (force) backupRequested = true;
+        return backupJob;
+      }
+      const last = JSON.parse(localStorage.getItem(backupKey) || "null");
+      if (!force && (backupRetryAt ? Date.now() < backupRetryAt : Date.now() - (last?.time || 0) < 3600000)) return;
+      backupCheck.disabled = true;
+      backupRequested = false;
+      backupState.textContent = "正在读取云端文件清单…";
+      const copy = navigator.locks ? navigator.locks.request(backupKey, () => copyCloudFiles(verify)) : copyCloudFiles(verify);
+      backupJob = copy.then(() => {
+        backupRetryAt = 0;
+        backupCheck.textContent = "立即备份";
+        return true;
+      }).catch(error => {
+        backupRetryAt = Date.now() + 60000;
+        backupCheck.textContent = "重试备份";
+        backupState.textContent = error?.name === "QuotaExceededError"
+          ? "本机存储空间不足，请释放空间后重试。"
+          : "备份未完成，已保存的文件可用。联网后将自动重试。";
+        return false;
+      }).finally(() => {
+        backupCheck.disabled = false;
+        backupJob = null;
+        if (backupRequested) backupCloudFiles(true);
+      });
+      return backupJob;
+    }
+
+    if (account) {
+      backupSection.hidden = false;
+      showBackupTime(JSON.parse(localStorage.getItem(backupKey) || "null"));
+    }
+    backupCheck.addEventListener("click", () => backupCloudFiles(true, true));
+    document.getElementById("backup-browse").addEventListener("click", async () => {
+      document.getElementById("backup-picker").hidden = false;
+      backupFiles.replaceChildren();
+      backupRecover.disabled = true;
+      try {
+        const files = await backupStore(store => store.getAll());
+        for (const file of files.sort((a, b) => b.saved - a.saved)) {
+          backupFiles.add(new Option(file.name + " · " + new Date(file.saved).toLocaleDateString(), file.id));
+        }
+        backupRecover.disabled = !files.length;
+        backupResult.textContent = files.length ? "本机保留 " + files.length + " 个原件" : "本机暂无备份";
+      } catch { backupResult.textContent = "无法读取本机备份，请重试。"; }
+    });
+    backupRecover.addEventListener("click", async () => {
+      backupRecover.disabled = true;
+      try {
+        const file = await backupStore(store => store.get(backupFiles.value));
+        if (!file || await fileHash(file.blob) !== file.hash) throw new Error();
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(file.blob);
+        link.download = file.name;
+        saveDownload(link);
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        backupResult.textContent = "文件校验通过，已请求另存。";
+      } catch { backupResult.textContent = "原件读取或校验失败，请重试备份。"; }
+      finally { backupRecover.disabled = false; }
+    });
+
+    function showAccount() {
+
+      document.getElementById("sync-identity").textContent = "当前账号　" + (accountName || "正在恢复登录…");
+      document.getElementById("sync-library").textContent = "已连接自己的云空间";
+
+      const last = Number(localStorage.getItem(lastSyncKey));
+      document.getElementById("sync-last").textContent = "最近同步　" +
+        (last ? new Date(last).toLocaleString("zh-CN", { hour12: false }) : "尚未完成");
+    }
+
+    async function pullLibrary(db, cursor) {
+      const { data, error } = await db.from("shiji_items")
+        .select("owner_id,item_key,version,change_id,body")
+        .eq("owner_id", account).gt("version", cursor).order("version", { ascending: true }).limit(100);
+      if (error) throw error;
+      return data;
+    }
 
     function syncMessage(state, text) {
       settingsButton.dataset.state = state;
@@ -6792,9 +7560,10 @@
       }
       const previous = JSON.parse(localStorage.getItem(key));
       const data = record === null ? { _deleted: true } : checkedRecord(key.slice(scope.length), record);
-      if (!record && previous?.files) {
-        data._cleanup = previous.files.filter(file => !file.legacy).map(file => file.id);
-      }
+      const kept = new Set((data.files || []).map(file => file.id));
+      const removed = (previous?.files || []).filter(file => !file.legacy).map(file => file.id);
+      const cleanup = [...new Set([...(previous?._cleanup || []), ...removed])].filter(id => !kept.has(id));
+      if (cleanup.length) data._cleanup = cleanup;
       data._sync = { version: previous?._sync?.version || 0, change: randomId(), dirty: true };
       localStorage.setItem(key, JSON.stringify(data));
       syncMessage("waiting", "已保存在本机，等待同步。");
@@ -6826,7 +7595,7 @@
       reauthButton.hidden = true;
       syncLogin.hidden = false;
       syncNowButton.textContent = "重试恢复登录";
-      document.getElementById("sync-identity").textContent = "本机仍保留原账号的记录。";
+      showAccount();
     }
 
     function requireLogin() {
@@ -6835,6 +7604,7 @@
     }
 
     function loginFailure(error, stage) {
+
       const code = String(error?.code || error?.errorCode || "").toLowerCase();
       const category = error?.category;
       const status = Number(error?.status);
@@ -6886,7 +7656,8 @@
       sessionRetry = null;
       missingSessions = retryLoginAfter = 0;
       renewAfter = Date.now() + 30000;
-      document.getElementById("sync-identity").textContent = user.username || user.email || "已登录拾记";
+      accountName = user.username || accountName || user.email || user.id;
+      showAccount();
       reauthButton.hidden = true;
       syncLogin.hidden = true;
       syncNowButton.textContent = "立即同步";
@@ -6976,17 +7747,21 @@
       if (current?._sync?.dirty && current._sync.change !== row.change_id) {
         if (!current._deleted) {
           const copy = checkedRecord(row.item_key, current);
-          if (copy.kind === "chat" && data.kind === "chat") {
+          if (copy.kind === "chat" && data.kind === "chat" && copy.pinnedAt === data.pinnedAt && copy.title === data.title) {
             const turns = new Map(data.turns.map(turn => [turn.id, turn]));
-            for (const turn of copy.turns) turns.set(turn.id, turn);
-            if (turns.size > data.turns.length) {
+            const divergent = copy.turns.some(turn => turns.has(turn.id) &&
+              JSON.stringify(turns.get(turn.id)) !== JSON.stringify(turn));
+            if (!divergent) for (const turn of copy.turns) turns.set(turn.id, turn);
+            if (!divergent && turns.size > data.turns.length) {
               data.turns = [...turns.values()].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
               data._sync = { version: row.version, change: randomId(), dirty: true };
               localStorage.setItem(key, JSON.stringify(data));
               queueSync();
               return true;
             }
-          } else if (JSON.stringify(copy) !== JSON.stringify(data)) {
+            if (!divergent) copy.turns = data.turns;
+          }
+          if (JSON.stringify(copy) !== JSON.stringify(data)) {
             const prefix = key.startsWith(storagePrefix) ? storagePrefix : taskStoragePrefix;
             const kindPrefix = copy.kind ? copy.kind + "-" : "";
             const copyKey = prefix + kindPrefix + "copy-" + current._sync.change;
@@ -7000,7 +7775,7 @@
         }
       }
       data._sync = { version: row.version, change: row.change_id };
-      if (data._deleted && current?._cleanup) data._cleanup = current._cleanup;
+      if (current?._cleanup) data._cleanup = current._cleanup;
       localStorage.setItem(key, JSON.stringify(data));
       if (current?.files?.length && data._deleted) deleteStoredFiles(current.files).catch(() => {});
       return true;
@@ -7034,10 +7809,10 @@
       for (const key of Object.keys(localStorage)) {
         if (!key.startsWith(storagePrefix) && !key.startsWith(taskStoragePrefix)) continue;
         const record = JSON.parse(localStorage.getItem(key));
-        if (record?._deleted && !record._sync.dirty && record._cleanup?.length) pending.push([key, record]);
+        if (record?._cleanup?.length && !record._sync?.dirty) pending.push([key, record]);
       }
       if (!pending.length) return;
-      const referenced = new Set(uniqueAttachments([...readEntries(), ...readTasks()]).map(file => file.id));
+      const referenced = new Set(uniqueAttachments([...readEntries(), ...readTasks(), ...readTrash()]).map(file => file.id));
       const ids = new Set(pending.flatMap(([, record]) => record._cleanup));
       const unused = [];
       for (const id of ids) {
@@ -7048,6 +7823,9 @@
         if (data.length === 0) unused.push(account + "/" + id);
       }
       if (unused.length) {
+        if (backupJob) await backupJob;
+        if (!await backupCloudFiles(true, true)) return;
+
         const { error } = await app.storage.from("shiji-files").remove(unused);
         if (error) throw error;
       }
@@ -7063,27 +7841,31 @@
       const app = await signedInApp();
       const db = app.rdb();
       let changed = false;
+      let attachmentsChanged = false;
       try {
         let cursor = Number(localStorage.getItem(cursorKey) || 0);
         while (true) {
-          const { data, error } = await db.from("shiji_items")
-            .select("owner_id,item_key,version,change_id,body")
-            .eq("owner_id", account).gt("version", cursor).order("version", { ascending: true }).limit(100);
-          if (error) throw error;
+          const data = await pullLibrary(db, cursor);
           for (const row of data) {
             if (row.version <= cursor) throw new Error("云端记录顺序异常，已暂停同步。");
-            if (applyCloudItem(row)) changed = true;
+            if (applyCloudItem(row)) {
+              changed = true;
+              if (row.body?.files?.length) attachmentsChanged = true;
+            }
             cursor = row.version;
           }
           localStorage.setItem(cursorKey, String(cursor));
           if (data.length < 100) break;
         }
         for (const key of pendingKeys()) {
+          if (JSON.parse(localStorage.getItem(key))?.files?.length) attachmentsChanged = true;
           if (await pushItem(app, db, key)) changed = true;
         }
         await cleanCloudAttachments(app, db);
+        backupCloudFiles(attachmentsChanged);
       } finally {
         if (changed) {
+          refreshTrash();
           refreshEntries();
           refreshTasks();
           refreshAssistant();
@@ -7103,19 +7885,23 @@
         if (navigator.locks) await navigator.locks.request(scope + "sync", exchangeChanges);
         else await exchangeChanges();
         if (pendingKeys().length) {
+
           queueSync();
           syncMessage("waiting", "正在同步新的修改…");
           return false;
         }
-        const time = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
-        syncMessage("ready", conflictNotice || "最近同步于 " + time);
+        localStorage.setItem(lastSyncKey, String(Date.now()));
+        showAccount();
+        syncNowButton.textContent = "立即同步";
+        syncMessage("ready", conflictNotice || "已同步");
         if (conflictNotice) announce(conflictNotice);
         conflictNotice = "";
         return true;
       } catch (error) {
         reauthButton.hidden = !syncLogin.hidden;
+        if (syncLogin.hidden) syncNowButton.textContent = "重试同步";
         const message = error.name === "QuotaExceededError" ? "本机存储空间不足，释放空间后可继续同步。"
-          : !syncLogin.hidden ? "登录已失效，请重新登录原账号。如果其他设备刚登录，请核对云端同时在线设备数。本机记录已保留。"
+          : !syncLogin.hidden ? "登录已失效，请使用这台设备的账号登录。本机修改已保留。"
           : sessionRetry ? "暂时无法恢复登录，将自动重试。也可以用原账号重新登录，本机修改已保留。"
           : /^(附件上传失败|云端记录)/.test(error.message) ? error.message
           : "同步未完成。修改已保存在本机，请检查网络后重试。";
@@ -7142,7 +7928,9 @@
       const { data, error } = await app.auth.getSession();
       if (error || !data?.session) return;
       const user = await sessionUser(app, data);
-      if (!user?.id || !Object.keys(localStorage).some(key => key.startsWith(prefix + user.id + ":"))) return;
+      if (!user?.id) return;
+      if (!Object.keys(localStorage).some(key => key.startsWith(prefix + user.id + ":"))) return;
+
       if (changingAccount || localStorage.getItem(accountKey) || localStorage.getItem(signedOutKey) ||
           document.querySelector("dialog[open]") || hasPendingEdits()) return;
       localStorage.setItem(accountKey, user.id);
@@ -7166,7 +7954,8 @@
         }
       }
       if (!cloudEnv) return;
-      document.getElementById("sync-heading").textContent = account ? "同步与导入导出" : "登录拾记";
+      document.getElementById("sync-heading").textContent = account ? "账号与备份" : "登录拾光";
+      if (account) showAccount();
       document.getElementById("storage-mode").textContent = "日志和任务自动同步，附件在查看时下载。";
       document.getElementById("sync-close").hidden = !account;
       document.getElementById("sync-account").hidden = !account;
@@ -7192,7 +7981,7 @@
         syncMessage("waiting", "正在登录…");
         let stage = "sdk";
         try {
-          await Promise.allSettled([sessionCheck, syncing]);
+          await Promise.allSettled([sessionCheck, syncing, backupJob]);
           const app = await getCloudApp();
           stage = "signin";
           const { data, error } = await app.auth.signInWithPassword({ username, password: password.value });
@@ -7201,14 +7990,16 @@
           const user = await sessionUser(app, data);
           if (!user?.id) throw new Error("Missing account information");
           if (account && account !== user.id) {
+
             await app.auth.signOut().catch(() => {});
-            syncMessage("error", "登录的账号与手机里的记录不匹配。请使用原账号登录。");
+            syncMessage("error", "请重新登录原来的云端账号，或先退出本机账号再切换。");
             return;
           }
           stage = "storage";
+
           localStorage.setItem(accountKey, user.id);
           localStorage.removeItem(signedOutKey);
-          if (!account) location.reload();
+          if (account !== user.id) location.reload();
           else {
             changingAccount = false;
             acceptSession(user);
@@ -7392,7 +8183,7 @@
     }, { blocked: () => Boolean(tagDrag?.active) || !tagCreate.hidden });
     bindListSwipe(threadDrawer, "left", () => toggleThreads(false));
     for (const dialog of document.querySelectorAll(
-      "dialog.note-sheet, #settings-dialog, #history-dialog, #file-sources, #remote-tools, #brief-dialog, #memory-dialog, #dsh-hosts"
+      "dialog.note-sheet, #settings-dialog, #trash-dialog, #history-dialog, #file-sources, #remote-tools, #brief-dialog, #memory-dialog, #dsh-hosts"
     )) {
       if (dialog === tagDrawer) continue;
       bindListSwipe(dialog, "down", () => {
@@ -7413,6 +8204,100 @@
       chatById("thread-title").focus({ preventScroll: true });
     }
 
+    const threadActions = chatById("thread-actions");
+    const threadName = chatById("thread-name");
+    const threadStatus = chatById("thread-action-status");
+    let actionThread = null;
+
+    function openThreadActions(key) {
+      if (chatJob || draftAnswer || threadActions.open || !threadDrawer.open) return;
+      actionThread = assistantRecord(key);
+      if (!actionThread) return renderThreads();
+      chatById("thread-action-name").textContent = actionThread.title;
+      threadName.value = actionThread.title;
+      threadName.hidden = threadName.disabled = true;
+      chatById("thread-save").hidden = true;
+      chatById("thread-rename").hidden = chatById("thread-remove").hidden = false;
+      threadStatus.textContent = "";
+      threadActions.showModal();
+    }
+
+    chatById("thread-rename").addEventListener("click", () => {
+      chatById("thread-action-name").textContent = "重命名对话";
+      chatById("thread-rename").hidden = chatById("thread-remove").hidden = true;
+      threadName.hidden = threadName.disabled = chatById("thread-save").hidden = false;
+      threadName.focus();
+      threadName.select();
+    });
+
+    chatById("thread-action-form").addEventListener("submit", event => {
+      event.preventDefault();
+      if (threadName.disabled) return;
+      const title = threadName.value.trim();
+      if (!title) {
+        threadStatus.textContent = "请输入对话名称。";
+        return threadName.focus();
+      }
+      const current = assistantRecord(actionThread.storageKey);
+      if (current?.title !== actionThread.title) {
+        threadStatus.textContent = "这段对话已变更，请关闭后重新选择。";
+        return;
+      }
+      if (title !== current.title) writeAssistant(current.storageKey, { ...current, title });
+      threadActions.close();
+      renderThreads();
+      if (current.storageKey === selectedThread) chatById("thread-title").textContent = title;
+    });
+
+    function removeThread(key) {
+      const thread = assistantRecord(key);
+      if (!thread || chatJob || draftAnswer || !confirm("删除对话「" + thread.title + "」？已保存的长期记忆会保留。")) return;
+      writeAssistant(key, null);
+      localStorage.removeItem(codexBindingKey(key));
+      deleteStoredFiles(thread.turns.filter(t => t.provider === "codex").map(t => ({ id: "codex-trace:" + t.id }))).catch(() => {});
+      threadActions.close();
+      if (key === selectedThread) switchThread("");
+      else renderThreads();
+    }
+    chatById("thread-remove").addEventListener("click", () => removeThread(actionThread.storageKey));
+
+    function threadButton(key) {
+      let press = null;
+      let held = false;
+      const button = chatButton("", () => {
+        if (!held && !threadActions.open) switchThread(key);
+        held = false;
+      }, "thread-item");
+      button.title = "长按或右键管理对话";
+      function cancelPress() {
+        clearTimeout(press?.timer);
+        press = null;
+      }
+      function manage() {
+        cancelPress();
+        if (!button.isConnected || button.disabled) return;
+        held = true;
+        openThreadActions(key);
+      }
+      button.addEventListener("pointerdown", event => {
+        cancelPress();
+        held = false;
+        if (!event.isPrimary || event.button !== 0) return;
+        press = { x: event.clientX, y: event.clientY, timer: setTimeout(manage, 450) };
+      });
+      button.addEventListener("pointermove", event => {
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 9) cancelPress();
+      });
+      for (const type of ["pointerleave", "pointercancel", "pointerup", "lostpointercapture"]) {
+        button.addEventListener(type, cancelPress);
+      }
+      button.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        if (event.pointerType !== "touch" || press) manage();
+      });
+      return button;
+    }
+
     function renderThreads() {
       const search = chatById("thread-search").value.trim().toLowerCase();
       const list = assistantRecords(threadPrefix).filter(thread => !search ||
@@ -7421,7 +8306,7 @@
       threadList.replaceChildren();
       if (!list.length) threadList.append(createElement("p", "field-hint", search ? "没有匹配的对话" : "暂无历史对话"));
       for (const thread of list.sort(pinnedFirst)) {
-        const button = chatButton("", () => switchThread(thread.storageKey), "thread-item");
+        const button = threadButton(thread.storageKey);
         button.setAttribute("aria-current", String(thread.storageKey === selectedThread));
         button.append(createElement("span", "", thread.title), createElement("small", "",
           dateTimeShortFormatter.format(new Date(thread.turns.at(-1)?.time || thread.createdAt))));
@@ -7455,7 +8340,7 @@
         row.append(chatButton("存为日志", () => {
           openEntryEditor();
           titleInput.value = turn.question.split("\n")[0].slice(0, 70);
-          bodyInput.value = content;
+          setEditorText(bodyInput, content);
           tagsInput.value = by;
           resetEntryNote(new Date());
         }, "ai-link answer-action"));
@@ -7499,15 +8384,7 @@
     });
     chatById("thread-search").addEventListener("input", renderThreads);
     chatById("new-thread").addEventListener("click", () => switchThread(""));
-    chatById("delete-thread").addEventListener("click", () => {
-      if (selectedThread && confirm("删除整段对话？已保存的长期记忆会保留。")) {
-        const turns = assistantRecord(selectedThread)?.turns || [];
-        writeAssistant(selectedThread, null);
-        localStorage.removeItem(codexBindingKey(selectedThread));
-        deleteStoredFiles(turns.filter(t => t.provider === "codex").map(t => ({ id: "codex-trace:" + t.id }))).catch(() => {});
-        switchThread("");
-      }
-    });
+    chatById("delete-thread").addEventListener("click", () => removeThread(selectedThread));
 
     function resetMemoryEditor() {
       editingMemory = null;
@@ -7587,7 +8464,6 @@
       }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 5);
       return [...memories.filter(memory => memory.pinned), ...matches].map(memory => memory.value);
     }
-
 
     const refKind = chatById("reference-kind");
     const refRange = chatById("ref-range");
@@ -8163,7 +9039,6 @@
       if (file) archiveOperation(() => verifyAndClean(file));
     });
 
-
     const dshDialog = chatById("dsh-dialog");
     const dshAddress = chatById("dsh-address");
     const dshStatus = chatById("dsh-status");
@@ -8440,9 +9315,7 @@
 
     function appendChatText(text) {
       if (!text?.trim()) return;
-      bodyInput.value += (bodyInput.value ? "\n\n" : "") + text;
-      bodyInput.dispatchEvent(new Event("input", { bubbles: true }));
-      bodyInput.setCustomValidity("");
+      bodyInput.append((bodyInput.textContent ? "\n\n" : "") + text);
       bodyInput.dispatchEvent(new Event("input", { bubbles: true }));
       saveError.hidden = true;
     }
@@ -8498,21 +9371,72 @@
       }
     });
 
-    editor.addEventListener("paste", event => {
-      const files = Array.from(event.clipboardData?.files || []);
-      if (!files.length) return;
-      if (!event.clipboardData.getData("text/plain")) event.preventDefault();
-      // 剪贴板中多张截图经常使用相同的默认文件名。
+    function pasteTarget(field) {
+      if (field === taskText && taskEditor.open) return pendingTaskFiles;
+      if (field === bodyInput && editor.open) return pendingEntryFiles;
+      if (field === detailBody && currentView === "detail") return pendingDetailFiles;
+      return null;
+    }
+
+    function pasteAttachments(field, files, draft) {
+      if (!draft || draft !== pasteTarget(field)) return;
+      const input = field === taskText ? taskFile : field === detailBody ? detailFileInput : entryFile;
       const attachments = files.map(file => {
-        if (!/^image\./i.test(file.name)) return file;
-        const name = "截图-" + Date.now() + "-" + randomId().slice(0, 5) + "." + fileExtension(file.name);
+        if (!file.type.startsWith("image/") && !imageExtensions.has(fileExtension(file.name || ""))) return file;
+        const ext = imageExtensions.has(fileExtension(file.name || "")) ? fileExtension(file.name)
+          : file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+        const name = "粘贴图片-" + Date.now() + "-" + randomId().slice(0, 6) + "." + ext;
         return new File([file], name, { type: file.type });
       });
-      attachmentHandlers.get(entryFile)(attachments);
-    });
+      const before = draft.length;
+      attachmentHandlers.get(input)(attachments);
+      if (draft.length > before) {
+        if (field === detailBody) detailAutosave.schedule();
+        announce("已添加 " + (draft.length - before) + " 个附件");
+      } else announce("请检查图片格式或附件是否重复");
+    }
+
+    async function pasteClipboardImages(field) {
+      if (!navigator.clipboard?.read) return false;
+      const draft = pasteTarget(field);
+      const images = [];
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find(value => /^image\/(png|jpeg|gif|webp|bmp|avif)$/.test(value));
+        if (type) images.push(await item.getType(type));
+      }
+      if (!images.length) return false;
+      pasteAttachments(field, images, draft);
+      return true;
+    }
+
+    for (const [panel, field] of [[editor, bodyInput], [detailForm, detailBody], [taskForm, taskText]]) {
+      panel.addEventListener("paste", event => {
+        const files = Array.from(event.clipboardData?.files || []);
+        if (!files.length) return;
+        if (!event.clipboardData.getData("text/plain")) event.preventDefault();
+        pasteAttachments(field, files, pasteTarget(field));
+      });
+    }
+
+    copyPicture.onclick = async () => {
+      if (window.copyPhoneImage) return window.copyPhoneImage();
+      const preview = activePreview;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = fileViewerImage.naturalWidth;
+        canvas.height = fileViewerImage.naturalHeight;
+        canvas.getContext("2d").drawImage(fileViewerImage, 0, 0);
+        const png = new Promise((resolve, reject) => canvas.toBlob(data => data ? resolve(data) : reject(new Error()), "image/png"));
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+        if (isCurrentPreview(preview)) fileViewerStatus.textContent = "图片已复制";
+      } catch {
+        if (isCurrentPreview(preview)) fileViewerStatus.textContent = "无法复制，请检查剪贴板权限。";
+      }
+    };
 
     const openPlannerFromAnswer = setupAiOrganizer();
     setupFileDrop();
+    refreshTrash();
     refreshEntries();
     refreshTasks();
     applyModules();
