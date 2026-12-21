@@ -203,7 +203,7 @@ function serveDesktop() {
     if (request.method === 'GET' && url.pathname === '/desktop.js') {
       return new Response(script, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } });
     }
-    if (request.method === 'GET' && ['/desktop/list-swipe.js', '/course-reader.js', '/assistant-access.js', '/assistant-actions.js', '/assistant-briefs.js'].includes(url.pathname) && !app.isPackaged) {
+    if (request.method === 'GET' && ['/desktop/list-swipe.js', '/calendar-days.js', '/course-reader.js', '/assistant-access.js', '/assistant-actions.js', '/assistant-briefs.js'].includes(url.pathname) && !app.isPackaged) {
       return new Response(read('..' + url.pathname), { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } });
     }
     return new Response('', { status: 404 });

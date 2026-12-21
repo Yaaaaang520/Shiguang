@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7fc">
-  <meta name="shiguang-version" content="1.9.5">
+  <meta name="shiguang-version" content="1.9.8">
   <meta name="cloudbase-env" content="">
   <title>拾记 · 日志与待办</title>
   <style>
@@ -510,6 +510,16 @@
     .note-meta .note-current-tag { overflow: hidden; text-overflow: ellipsis; color: #67646e; }
     .note-meta .note-current-tag:empty { display: none; }
     .note-content .formatted-text { flex: 1 0 auto; min-height: 100px; font-size: 17px; line-height: 1.8; }
+    /* Enlarge the bullet glyph without changing plain text, caret offsets or list syntax. */
+    @font-face {
+      font-family: "List Bullet";
+      src: local("Arial"), local("Roboto"), local("Noto Sans"), local("Liberation Sans"), local("DejaVu Sans");
+      unicode-range: U+2022;
+      size-adjust: 150%;
+    }
+    .formatted-text, .entry-preview, .todo-title, .task-title-button, .timeline-task-title {
+      font-family: "List Bullet", "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    }
     .formatted-text { white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; user-select: text; -webkit-user-select: text; }
     .formatted-text:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
     #task-text { min-height: 120px; max-height: 32dvh; overflow-y: auto; padding: 9px 11px; color: var(--ink); background: white; line-height: 1.6; border: 1px solid #ded7eb; border-radius: 8px; font-size: 16px; }
@@ -525,6 +535,7 @@
     .format-tools button[data-format=paste]::before { content: "≡"; width: 15px; line-height: 17px; border: 1.7px solid; border-radius: 3px; box-shadow: 0 -5px 0 -3px currentColor; }
     .format-tools button[data-format=todo] { font-size: 22px; }
     .format-tools button[data-format=number] { font-size: 15px; }
+    .format-tools button[data-format=bullet] { font-size: 22px; }
     .format-tools button[data-format=outdent], .format-tools button[data-format=indent] { font-size: 20px; }
     @media (max-width: 600px) {
       .note-form > .format-tools { padding-inline: 3px; gap: 0; }
@@ -599,17 +610,39 @@
     .todo-day { margin-top: 14px; }
     .todo-day h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 8px 3px; font-size: 15px; }
     .todo-day .today { color: var(--accent); }
-    .todo-day .overdue { color: #aa3c50; }
+    .todo-overdue {
+      display: block; width: fit-content; margin-bottom: 3px; padding: 1px 6px;
+      color: #aa3149; background: #fff0f2; border-radius: 5px;
+      font-size: 12px; line-height: 1.5; font-weight: 650; white-space: nowrap;
+    }
     .todo-rows { margin: 0; padding: 0 18px; list-style: none; border: 1px solid var(--line); border-radius: 15px; background: white; }
     .todo-row { display: flex; align-items: center; gap: 4px; }
     .todo-row + .todo-row { border-top: 1px solid var(--line); }
+    .task-remove {
+      flex: none; display: grid; place-items: center; width: 40px; height: 40px;
+      border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+    }
+    .task-remove:hover, .task-remove:focus-visible { color: #aa3149; background: #fff0f2; }
+    .task-remove .note-trash { transform: scale(.88); }
+    .agenda-task { width: 100%; display: flex; gap: 4px; align-items: center; min-width: 0; }
+    .agenda-task-content { flex: 1; min-width: 0; }
+    .agenda-task .todo-overdue { margin: 5px 0 0 8px; }
+    @media (pointer: coarse) {
+      .task-remove { width: 44px; height: 44px; }
+    }
     .todo-check { display: grid; place-items: center; width: 42px; height: 48px; margin-left: -10px; cursor: pointer; }
     .todo-check input { width: 19px; height: 19px; cursor: pointer; accent-color: var(--accent); }
-    .todo-edit { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto 10px; min-width: 0; flex: 1; gap: 14px; padding: 18px 3px; border: 0; background: transparent; text-align: left; color: var(--ink); align-items: center; }
+    .todo-edit { display: grid; grid-template-columns: 106px minmax(0, 1fr) auto; min-width: 0; flex: 1; gap: 10px; padding: 18px 3px; border: 0; background: transparent; text-align: left; color: var(--ink); align-items: center; }
     .todo-edit:hover { color: var(--accent); }
     .todo-title { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
     .todo-time, .todo-files { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .todo-edit .entry-open { grid-column: -2; }
+    .todo-meta { display: contents; }
+    .todo-files { grid-column: 3; grid-row: 1; }
+    @media (max-width: 680px), (min-width: 821px) and (max-width: 1050px) {
+      .todo-edit { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 12px 0; }
+      .todo-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; order: 1; }
+      .todo-time, .todo-files { font-size: 12px; }
+    }
     .todo-empty { padding: 18px 0 6px; text-align: center; color: var(--muted); font-size: 13px; }
     .calendar-layout {
       display: grid;
@@ -651,16 +684,16 @@
     .weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .weekdays { padding-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 650; text-align: center; }
     .weekday { padding: 6px 0; }
-    .calendar-grid { grid-auto-rows: minmax(42px, 1fr); gap: 3px; }
+    .calendar-grid { grid-auto-rows: minmax(52px, 1fr); gap: 3px; }
     .calendar-day {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       min-width: 0;
       min-height: 0;
-      padding: 5px 2px 11px;
+      padding: 3px 0 13px;
       border: 1px solid transparent;
       border-radius: 9px;
       color: var(--ink);
@@ -668,6 +701,13 @@
       font-weight: 650;
       font-variant-numeric: tabular-nums;
     }
+    .calendar-number { display: flex; align-items: center; gap: 2px; line-height: 19px; }
+    .calendar-badge { font-size: 10px; font-weight: 650; line-height: 14px; color: #b53e4d; }
+    .calendar-badge.work { color: #52627e; }
+    .calendar-label { color: #137363; font-size: 11px; font-weight: 500; line-height: 14px; white-space: nowrap; }
+    .calendar-label.festival { color: #b53e4d; }
+    .is-outside :is(.calendar-badge, .calendar-label) { opacity: .75; }
+    .is-selected :is(.calendar-badge, .calendar-label) { color: inherit; }
     .calendar-day:hover { border-color: #ddd1f2; background: #faf8ff; }
     .calendar-day.is-outside { color: #aaa3b8; }
     .calendar-day.is-today { color: var(--accent); box-shadow: inset 0 0 0 1px #b9a5e9; }
@@ -701,7 +741,7 @@
     .day-eyebrow { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
     .day-title { margin-top: 3px; font-size: 22px; line-height: 1.3; }
     .day-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .day-heading-row .button { padding-inline: 12px; font-size: 13px; }
+    .day-heading-row .button { flex-shrink: 0; padding-inline: 12px; font-size: 13px; }
     .timeline-content { padding: 0 18px; }
     .timeline-content:has(.unscheduled-block) { padding-bottom: 12px; }
     .timeline:has(> #early-hours[hidden]:only-child) { display: none; }
@@ -975,10 +1015,8 @@
       .todo-filter { flex-direction: column; padding: 6px 0; font-size: 13px; }
       .todo-filter .todo-count { font-size: 12px; padding: 1px 7px; }
       .todo-rows { padding-inline: 12px; }
-      .todo-edit { grid-template-columns: auto 1fr 10px; gap: 3px 12px; padding: 12px 0; }
-      .todo-title { grid-row: 1; grid-column: 1 / 3; }
-      .todo-time, .todo-files { grid-row: 2; font-size: 12px; }
-      .todo-edit .entry-open { grid-row: 1 / 3; }
+      .todo-row { gap: 2px; }
+      .todo-row .pin-action { padding-inline: 3px; }
       .hero { min-height: 186px; padding: 20px; border-radius: 17px; }
       .hero h1 { font-size: 32px; }
       .hero p { margin: 8px 0 15px; max-width: 11em; font-size: 13px; }
@@ -1108,6 +1146,7 @@
       #term-select { max-width: 57%; margin: 0; }
       .schedule-actions .button { flex: 1; min-height: 40px; }
       #course-form .dialog-actions .button, #term-form .dialog-actions .button { padding-inline: 9px; font-size: 13px; }
+      .calendar-label { font-size: 10px; }
       .day-markers .event-icon { font-size: 10px; }
       .category-picker { gap: 5px; }
       .day-heading-row .button { padding-inline: 7px; gap: 3px; }
@@ -1120,7 +1159,10 @@
       box-shadow: 8px 0 36px #30214f26; overflow: hidden;
     }
     #assistant-sidebar[open], #tag-drawer[open] { display: flex; flex-direction: column; gap: 14px; }
-    #assistant-sidebar::backdrop, #tag-drawer::backdrop { background: #211b344d; }
+    #assistant-sidebar::backdrop, #tag-drawer::backdrop {
+      background: #211b344d;
+      transition: background-color 140ms ease-out;
+    }
     #assistant-sidebar .dialog-header, #tag-drawer .dialog-header { margin: 0; }
     #assistant-sidebar #thread-list { flex: 1; }
     #assistant-sidebar #thread-search { font: inherit; }
@@ -2415,6 +2457,7 @@
   </dialog>
 
   <script src="desktop/list-swipe.js"></script>
+  <script src="calendar-days.js"></script>
   <script src="course-reader.js"></script>
   <script>
     "use strict";
@@ -2422,6 +2465,72 @@
     const desktopApp = Boolean(window.shiguang);
     const androidApp = document.documentElement.dataset.platform === "android";
     const shareEdition = document.documentElement.dataset.edition === "share";
+
+    function installDrawerMotion(panel) {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      let motion = null;
+
+      function slide(closing) {
+        // Capture the visible position before cancelling an unfinished entrance or reversal.
+        const rect = panel.getBoundingClientRect();
+        motion?.cancel();
+        for (const effect of panel.getAnimations()) {
+          if (effect.animationName === "threads-in") effect.cancel();
+        }
+        const end = closing ? -rect.width - 20 : 0;
+        const duration = Math.max(100, Math.min(260, Math.abs(end - rect.left) * .68));
+        const animation = panel.animate([
+          { translate: rect.left + "px 0" }, { translate: end + "px 0" }
+        ], { duration, easing: "cubic-bezier(.32,.08,.32,1)", fill: "both" });
+        panel.classList.toggle("swipe-closing", closing);
+        return new Promise(resolve => {
+          // Background WebViews can suspend the animation timeline.
+          const timer = setTimeout(() => finish(true), duration + 80);
+          function finish(completed) {
+            if (motion?.animation !== animation) return;
+            clearTimeout(timer);
+            motion = null;
+            panel.classList.remove("swipe-closing");
+            if (completed && closing) panel.close();
+            animation.cancel();
+            resolve(completed);
+          }
+          motion = { animation, closing, cancel: () => finish(false) };
+          animation.finished.then(() => finish(true), () => finish(false));
+        });
+      }
+
+      function open() {
+        if (!panel.open) {
+          motion?.cancel();
+          panel.showModal();
+        } else if (motion?.closing) {
+          if (reduced.matches || panel.classList.contains("note-sheet")) motion.cancel();
+          else slide(false);
+        }
+      }
+
+      function close() {
+        if (!panel.open) return true;
+        if (motion?.closing || panel.classList.contains("swipe-closing")) return false;
+        if (reduced.matches || panel.classList.contains("note-sheet") || !panel.animate) {
+          motion?.cancel();
+          panel.close();
+          return true;
+        }
+        return slide(true);
+      }
+
+      panel.addEventListener("cancel", event => {
+        event.preventDefault();
+        close();
+      });
+      panel.addEventListener("close", () => {
+        if (!panel.open) motion?.cancel();
+      });
+      return { open, close };
+    }
+
     const cloudEnv = location.protocol !== "https:" ? "" : shareEdition
       ? (location.hostname.match(/^([a-z0-9-]+)-\d+\.tcloudbaseapp\.com$/)?.[1] || "")
       : document.querySelector('meta[name="cloudbase-env"]').content;
@@ -4057,13 +4166,16 @@
       return deleted.sort((a, b) => b.trashedAt - a.trashedAt);
     }
 
-    function moveToTrash(key) {
+    function moveToTrash(key, expected) {
       const items = key.startsWith(storagePrefix) ? readEntries() : readTasks();
       const record = items.find(item => item.storageKey === key);
+      if (expected && (!record || record._deleted || record._sync?.change !== expected._sync?.change)) return false;
       if (!record) throw new Error("记录已变更");
       const data = checkedRecord(key.slice(scope.length), record);
+      if (expected && JSON.stringify(data) !== JSON.stringify(checkedRecord(key.slice(scope.length), expected))) return false;
       saveRecord(key, { ...data, trashedAt: Date.now() });
       refreshTrash();
+      return true;
     }
 
     function restoreItem(item) {
@@ -5243,7 +5355,48 @@
       return Object.keys(ranges).find(key => date >= ranges[key].start && date <= ranges[key].end) || "all";
     }
 
-    function makeTodoRow(task) {
+    function isOverdue(task, today) {
+      return task.category === "task" && !task.completed && task.date < today;
+    }
+
+    function overdueLabel() {
+      return createElement("span", "todo-overdue", "已逾期");
+    }
+
+    function taskRemoveButton(task) {
+      const button = createElement("button", "task-remove");
+      button.type = "button";
+      button.title = "删除待办";
+      button.setAttribute("aria-label", "删除待办：" + task.text);
+      const icon = createElement("span", "note-trash");
+      icon.setAttribute("aria-hidden", "true");
+      button.append(icon);
+      button.onclick = () => {
+        const title = task.text.replace(/\s+/g, " ").trim();
+        const preview = title.length > 48 ? title.slice(0, 48) + "…" : title;
+        if (!window.confirm("将待办「" + preview + "」移入回收站？15 天内可恢复。")) return;
+        try {
+          const moved = moveToTrash(task.storageKey, task);
+          refreshTasks();
+          announce(moved ? "待办已移至回收站" : "待办已在别处更改，请核对后再删除。");
+        } catch {
+          announce("移入回收站失败，请检查本机存储空间。");
+        }
+      };
+      return button;
+    }
+
+    function agendaTaskRow(task, button, today) {
+      if (task.category !== "task") return button;
+      const row = createElement("div", "agenda-task");
+      const content = createElement("div", "agenda-task-content");
+      if (isOverdue(task, today)) content.append(overdueLabel());
+      content.append(button);
+      row.append(content, taskRemoveButton(task));
+      return row;
+    }
+
+    function makeTodoRow(task, today) {
       const row = createElement("li", "todo-row");
       const label = createElement("label", "todo-check");
       const checkbox = createElement("input");
@@ -5256,17 +5409,16 @@
       edit.dataset.taskKey = task.storageKey;
       const title = createElement("span", "todo-title");
       setEditorText(title, task.text, task.styles);
-      edit.append(
-        createElement("span", "todo-time", formatTimeRange(task.startTime, task.endTime)),
-        title
-      );
-      if (task.files.length) edit.append(createElement("span", "todo-files", task.files.length + " 个附件"));
-      edit.append(createElement("span", "entry-open"));
+      const meta = createElement("span", "todo-meta");
+      meta.append(createElement("span", "todo-time", formatTimeRange(task.startTime, task.endTime)));
+      if (task.files.length) meta.append(createElement("span", "todo-files", task.files.length + " 个附件"));
+      edit.append(meta, title);
       if (pinTime(task)) {
         const date = task.date.slice(5).replace("-", "/");
-        edit.querySelector(".todo-title").prepend(createElement("span", "todo-pin-date", date));
+        title.prepend(createElement("span", "todo-pin-date", date));
       }
-      row.append(label, edit, pinControl(task, refreshTasks));
+      if (isOverdue(task, today)) title.prepend(overdueLabel());
+      row.append(label, edit, pinControl(task, refreshTasks), taskRemoveButton(task));
       return row;
     }
 
@@ -5281,8 +5433,9 @@
       for (const task of pending) {
         const period = todoPeriodFor(task.date, ranges);
         if (period !== "all") counts[period]++;
-        if (task.date < today) overdue++;
-        if (todoPeriod === "all" || period === todoPeriod) visible.push(task);
+        const late = isOverdue(task, today);
+        if (late) overdue++;
+        if (late || todoPeriod === "all" || period === todoPeriod) visible.push(task);
       }
       document.getElementById("todo-summary").textContent =
         "共 " + pending.length + " 项未完成" + (overdue ? " · " + overdue + " 项已逾期" : "");
@@ -5290,13 +5443,14 @@
       for (const button of todoFilters.children) {
         const period = button.dataset.period;
         const range = ranges[period];
+        const count = counts[period] + (range ? overdue : 0);
         let description = "含逾期及更远日期";
         if (period === "day") description = "今天 · " + shortDate.format(now);
         else if (range) description = shortDate.format(dateFromKey(range.start)) + " – " + shortDate.format(dateFromKey(range.end));
-        button.title = description;
-        button.setAttribute("aria-label", button.firstChild.textContent + "，" + description + "，" + counts[period] + " 项");
+        button.title = description + (range && overdue ? "，另含 " + overdue + " 项已逾期" : "");
+        button.setAttribute("aria-label", button.firstChild.textContent + "，" + button.title + "，共 " + count + " 项");
         button.setAttribute("aria-pressed", String(period === todoPeriod));
-        button.querySelector(".todo-count").textContent = counts[period];
+        button.querySelector(".todo-count").textContent = count;
         button.querySelector(".todo-range").textContent = description;
       }
       // readTasks 已按同一天的开始时间排序，保留无时间任务在当天末尾。
@@ -5316,14 +5470,13 @@
           if (group === "pinned") heading.textContent = "置顶待办";
           else {
             if (task.date === today) heading.append(createElement("span", "today", "今天"));
-            if (task.date < today) heading.append(createElement("span", "overdue", "已逾期"));
             heading.append(time);
           }
           dayList = createElement("ul", "todo-rows");
           day.append(heading, dayList);
           fragment.append(day);
         }
-        dayList.append(makeTodoRow(task));
+        dayList.append(makeTodoRow(task, today));
       }
       todoList.replaceChildren(fragment);
       document.getElementById("todo-empty").hidden = visible.length > 0;
@@ -5374,7 +5527,20 @@
         date.setDate(gridStart.getDate() + index);
         const key = dateKey(date);
         const daily = tasks.filter(task => task.date === key);
-        const button = createElement("button", "calendar-day", String(date.getDate()));
+        const info = calendarDayInfo(key);
+        const button = createElement("button", "calendar-day");
+        const number = createElement("span", "calendar-number", String(date.getDate()));
+        if (info.badge) {
+          const badge = createElement("span", "calendar-badge", info.badge);
+          badge.classList.toggle("work", info.badge === "班");
+          number.append(badge);
+        }
+        button.append(number);
+        if (info.label) {
+          const label = createElement("span", "calendar-label", info.label);
+          label.classList.toggle("festival", info.festival);
+          button.append(label);
+        }
         button.type = "button";
         button.dataset.date = key;
         button.setAttribute("role", "gridcell");
@@ -5389,7 +5555,7 @@
           markers.append(mark);
           summary.push(name + " " + count + " 项");
         }
-        button.title = summary.join("，") || "无日程";
+        button.title = [info.detail, summary.join("，") || "无日程"].filter(Boolean).join("，");
         button.setAttribute("aria-label", fullDateFormatter.format(date) + " " + weekdayFormatter.format(date) + "，" + button.title);
         button.setAttribute("aria-selected", String(key === selectedDate));
         button.classList.toggle("is-outside", date.getMonth() !== month);
@@ -5424,28 +5590,30 @@
     function renderDayTasks() {
       const selected = dateFromKey(selectedDate);
       selectedDayTitle.textContent = fullDateFormatter.format(selected);
-      selectedDayWeekday.textContent = selectedDate === dateKey(new Date())
-        ? "今天 · " + weekdayFormatter.format(selected)
-        : weekdayFormatter.format(selected);
+      const dayInfo = calendarDayInfo(selectedDate);
+      const today = dateKey(new Date());
+      selectedDayWeekday.textContent = [
+        selectedDate === today ? "今天" : "", weekdayFormatter.format(selected), dayInfo.detail
+      ].filter(Boolean).join(" · ");
       const dayTasks = tasks.filter(task => task.date === selectedDate);
       const orderedTasks = [...dayTasks].sort((first, second) => {
         if (first.startTime !== second.startTime) return (first.startTime || "24:00").localeCompare(second.startTime || "24:00");
         return Date.parse(first.createdAt) - Date.parse(second.createdAt);
       });
-      taskIndexDate.textContent = fullDateFormatter.format(selected);
+      taskIndexDate.textContent = [fullDateFormatter.format(selected), dayInfo.detail].filter(Boolean).join(" · ");
       taskIndexCount.textContent = `${dayTasks.length} 项`;
       if (!orderedTasks.length) {
         taskTitleList.replaceChildren(createElement("p", "task-index-empty", "当天暂无日程"));
       } else {
         const titleButtons = [...orderedTasks].sort(pinnedFirst).map(task => {
-        const button = createElement("button", "task-title-button");
-        setEditorText(button, task.text, task.styles);
+          const button = createElement("button", "task-title-button");
+          setEditorText(button, task.text, task.styles);
           button.type = "button";
           button.dataset.taskKey = task.storageKey;
           button.classList.toggle("is-complete", task.completed);
           button.classList.toggle("is-pinned", Boolean(pinTime(task)));
           setEventAppearance(button, task);
-          return button;
+          return agendaTaskRow(task, button, today);
         });
         taskTitleList.replaceChildren(...titleButtons);
       }
@@ -5455,7 +5623,7 @@
         const section = createElement("section", "unscheduled-block");
         section.append(createElement("div", "unscheduled-label", "未安排时间"));
         const row = createElement("div", "unscheduled-tasks");
-        for (const task of unscheduled) row.append(makeTimelineTask(task));
+        for (const task of unscheduled) row.append(makeTimelineTask(task, today));
         section.append(row);
         fragment.append(section);
       }
@@ -5483,7 +5651,7 @@
         const hourPrefix = `${String(hour).padStart(2, "0")}:`;
         const hourTasks = dayTasks.filter(task => task.startTime.startsWith(hourPrefix));
         if (hourTasks.length) {
-          hourTasks.forEach(task => slot.append(makeTimelineTask(task)));
+          hourTasks.forEach(task => slot.append(makeTimelineTask(task, today)));
         } else {
           slot.append(createElement("span", "timeline-empty-hour", ""));
         }
@@ -5497,17 +5665,18 @@
       taskList.replaceChildren(fragment);
     }
 
-    function makeTimelineTask(task) {
+    function makeTimelineTask(task, today) {
       const button = createElement("button", "timeline-task");
       button.type = "button";
       button.dataset.taskKey = task.storageKey;
       button.classList.toggle("is-complete", task.completed);
       setEventAppearance(button, task);
       button.append(createElement("span", "timeline-task-title", task.text));
-      return button;
+      return agendaTaskRow(task, button, today);
     }
 
     const tagDrawer = document.getElementById("tag-drawer");
+    const tagDrawerMotion = installDrawerMotion(tagDrawer);
     const tagToggle = document.getElementById("tag-toggle");
     const tagFilter = document.getElementById("tag-filter");
     const tagScope = document.getElementById("tag-scope");
@@ -5638,7 +5807,7 @@
       tagCreate.hidden = true;
       tagToggle.setAttribute("aria-expanded", String(!target));
       renderTags();
-      tagDrawer.showModal();
+      tagDrawerMotion.open();
       tagOptions.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
     }
 
@@ -5693,9 +5862,10 @@
     tagDrawer.addEventListener("click", event => {
       if (event.target !== tagDrawer) return;
       const rect = tagDrawer.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top) tagDrawer.close();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top) tagDrawerMotion.close();
     });
     tagDrawer.addEventListener("close", () => {
+      if (tagDrawer.open) return;
       tagToggle.setAttribute("aria-expanded", "false");
       tagTarget = null;
       pickedTags.clear();
@@ -5985,7 +6155,7 @@
         button.setAttribute("aria-pressed", String(pickedTags.has(tag)));
       } else {
         selectTag(tag);
-        tagDrawer.close();
+        tagDrawerMotion.close();
       }
     };
     function searchable(text) {
@@ -6202,6 +6372,8 @@
         const dialog = button.closest("dialog");
         if (dialog === taskEditor) closeTaskEditor();
         else if (dialog === editor) closeNoteEditor();
+        else if (dialog === tagDrawer) tagDrawerMotion.close();
+        else if (dialog === threadDrawer) threadDrawerMotion.close();
         else dialog.close();
       });
     }
@@ -6452,7 +6624,10 @@
           const date = taskDate.value;
           selectedDate = date;
           visibleMonth = monthStart(dateFromKey(date));
-          if (todoPeriod !== "all" && !taskCompleted.checked) todoPeriod = todoPeriodFor(date, todoRanges());
+          const ranges = todoRanges();
+          if (todoPeriod !== "all" && !taskCompleted.checked && date >= ranges.day.start) {
+            todoPeriod = todoPeriodFor(date, ranges);
+          }
           refreshTasks();
         }
         announce(categories[taskForm.elements.category.value] + (existing ? "已更新" : "已添加"));
@@ -8162,13 +8337,14 @@
     }
 
     const threadDrawer = chatById("assistant-sidebar");
+    const threadDrawerMotion = installDrawerMotion(threadDrawer);
     function toggleThreads(open) {
-      if (open) threadDrawer.showModal();
-      else threadDrawer.close();
-      chatById("toggle-threads").setAttribute("aria-expanded", String(open));
+      if (!open) return threadDrawerMotion.close();
+      threadDrawerMotion.open();
+      chatById("toggle-threads").setAttribute("aria-expanded", "true");
     }
     threadDrawer.addEventListener("close", () => {
-      chatById("toggle-threads").setAttribute("aria-expanded", "false");
+      if (!threadDrawer.open) chatById("toggle-threads").setAttribute("aria-expanded", "false");
     });
     threadDrawer.addEventListener("click", event => {
       if (event.target === threadDrawer && event.clientX >= threadDrawer.getBoundingClientRect().right) {
@@ -8181,7 +8357,7 @@
       if (tagTarget) tagDone.click();
       else tagDrawer.close();
     }, { blocked: () => Boolean(tagDrag?.active) || !tagCreate.hidden });
-    bindListSwipe(threadDrawer, "left", () => toggleThreads(false));
+    bindListSwipe(threadDrawer, "left", () => threadDrawer.close());
     for (const dialog of document.querySelectorAll(
       "dialog.note-sheet, #settings-dialog, #trash-dialog, #history-dialog, #file-sources, #remote-tools, #brief-dialog, #memory-dialog, #dsh-hosts"
     )) {
@@ -8192,13 +8368,13 @@
       });
     }
 
-    function switchThread(key) {
+    async function switchThread(key) {
       if (chatJob || draftAnswer) return;
+      if (threadDrawer.open && !await toggleThreads(false)) return;
       assistantAccess.clearSession();
       selectedThread = key;
       questionBox.value = "";
       clearChatSources();
-      toggleThreads(false);
       chatFeedback.textContent = "";
       refreshAssistant();
       chatById("thread-title").focus({ preventScroll: true });
@@ -8379,8 +8555,8 @@
     }
 
     chatById("chat-storage").textContent = account ? "对话和记忆随账号同步。" : "对话和记忆保存在本机。";
-    chatById("toggle-threads").addEventListener("click", event => {
-      toggleThreads(event.currentTarget.getAttribute("aria-expanded") !== "true");
+    chatById("toggle-threads").addEventListener("click", () => {
+      toggleThreads(!threadDrawer.open || threadDrawer.classList.contains("swipe-closing"));
     });
     chatById("thread-search").addEventListener("input", renderThreads);
     chatById("new-thread").addEventListener("click", () => switchThread(""));

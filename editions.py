@@ -26,7 +26,7 @@ def setup_sql():
 
 def edition_page(*, native=True):
     page = read(root / "index.html")
-    scripts = ("course-reader.js", "desktop/list-swipe.js", "assistant-access.js",
+    scripts = ("calendar-days.js", "course-reader.js", "desktop/list-swipe.js", "assistant-access.js",
                "assistant-actions.js", "assistant-briefs.js")
     for script in scripts:
         page = page.replace(f'<script src="{script}"></script>', '<script>' + read(root / script) + '</script>')
