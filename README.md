@@ -2,7 +2,7 @@
 
 拾光把日志、待办、日历和课表放在一起。可以离线记录，也可以用自己的腾讯云 CloudBase 在多台设备间同步。AI 聊天、排程和远程助手按需使用。
 
-**v1.9.8**　[下载 Windows x64](https://github.com/Yaaaaang520/shiguang-releases/releases/download/v1.9.8/Shiguang-Share-Windows-x64.exe) · [下载 Android ARM64](https://github.com/Yaaaaang520/shiguang-releases/releases/download/v1.9.8/Shiguang-Share-Android.apk) · [浏览源码](https://github.com/Yaaaaang520/Shiguang/tree/v1.9.8) · [从源码构建](BUILD.md)
+**v2.0.0**　[下载 Windows x64](https://github.com/Yaaaaang520/shiguang-releases/releases/download/v2.0.0/Shiguang-Share-Windows-x64.exe) · [下载 Android ARM64](https://github.com/Yaaaaang520/shiguang-releases/releases/download/v2.0.0/Shiguang-Share-Android.apk) · [浏览源码](https://github.com/Yaaaaang520/Shiguang/tree/v2.0.0) · [从源码构建](BUILD.md)
 
 ## 开始使用
 
@@ -15,7 +15,7 @@ Windows 运行安装程序。安卓 8.0 及以上的 ARM64 设备可用文件管
 | 整理待办 | 打开「待办」，选中日历日期，填写任务、时间段和提醒。可按一天、一周、一月、三月或全部查看。 |
 | 安排课程 | 在「课表」设置学期、添加课程或导入课表，核对识别出的周次和节次后保存。 |
 | 使用 AI | 在「AI 聊天」或「AI 排程」填写自己的 DeepSeek API Key。选择引用资料，核对助手提出的变更并确认。 |
-| 连接电脑 | 在 Windows 端准备好 DeepSeek Harness 或 Codex。通过右上角「…」进入相应的 Remote，在自己的设备之间完成配对。 |
+| 连接电脑 | 在 Windows 端准备好 DeepSeek Harness 或 Codex。点左上角头像，打开「设置」中的连接功能，在自己的设备之间完成配对。 |
 | 备份和迁移 | 打开「设置 → 账号与备份」，导出 `.shiji`，再到另一台设备导入。可单独导出 Markdown 或归档过期任务。 |
 
 ## 多设备同步
@@ -35,26 +35,27 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory output/web
 
 打开 [本机网页版](http://127.0.0.1:8000/)。浏览器按站点保存记录，文档预览等功能会按需联网加载组件。原生应用另有云空间设置、系统提醒、内置远程客户端和应用更新，安卓还支持今日待办桌面小组件。
 
-## 1.9.8 更新
+## 2.0.0 更新
 
-- 在「待办」切换时间范围时，未完成的过往任务会一并显示。每条上方都有「已逾期」标记，置顶的待办也能看到。
-- 在待办列表、当天日程或时间轴点右侧垃圾桶，确认后移入回收站。15 天内可以从「设置 → 回收站」恢复。
-- 月历新增节气、农历和公历节日。2024–2027 年按中国大陆放假安排标注「休」和「班」。点日期可查看详情。
-- 实心圆列表标记放大 50%。标签和学习助手对话历史侧栏平滑收起，快速重新打开时保留输入草稿。
+- 在日志、待办或 AI 聊天添加附件时点「从墨笺选择」，可以从墨笺导出的笔记 ZIP 中勾选正文、图片和文档，也可以选择单独导出的文件。分享版在本机解析导出文件，不需要个人版账号。
+- 手机支持拍照、相册、旋转与裁剪，电脑支持拖动分屏线和新窗口预览。
+- 点左上角头像打开侧栏和设置。当天待办全部完成后，日历任务图标变灰。
+- AI 聊天支持 Markdown、自动记忆、按需检索和可关闭的 DeepSeek 联网搜索。使用自己的 API Key，服务方可能按量收费。
+- 自建云空间默认减少空闲检查。需要及时收到跨设备提醒时，可在「设置 → 账号与备份」开启空闲时仍每分钟同步。
 
-已安装分享版的用户可在「设置 → 更新日志」检查更新。安卓安装包沿用 1.9.5 的发布证书。
+已安装分享版的用户可在「设置 → 更新日志」检查更新。安卓安装包沿用 1.9.8 的发布证书。
 
-安装包和签名更新清单由 [分享版分发仓库](https://github.com/Yaaaaang520/shiguang-releases/releases/tag/v1.9.8) 提供。
+安装包和签名更新清单由 [分享版分发仓库](https://github.com/Yaaaaang520/shiguang-releases/releases/tag/v2.0.0) 提供。
 
 <details>
-<summary>核对 v1.9.8 已发布安装包的 SHA-256</summary>
+<summary>核对 v2.0.0 已发布安装包的 SHA-256</summary>
 
 ```text
-ac993b58a26a9ed9c1363dd7413f5e733be61dc296a7306329c5ec249e83e489  Shiguang-Share-Windows-x64.exe
-9f99b7c15d9af2b10521b24d886409c71aa1b9759f9f779775ba5cfae218a2de  Shiguang-Share-Android.apk
+5633b5e6ca52e859ae50f35efb60a1c6b814971b1298f5a96f546ddfe6c1cf4c  Shiguang-Share-Windows-x64.exe
+cb4803e56eee4f2695125c6b6faaaf6310665102eca5d40ec3cf7580bd3e2de4  Shiguang-Share-Android.apk
 ```
 
-Windows 安装包未使用 Authenticode 签名。安卓 APK 通过 v2 和 v3 签名验证，沿用 1.9.5 的发布证书。应用更新清单另有独立签名。
+Windows 安装包未使用 Authenticode 签名。安卓 APK 通过 v2 和 v3 签名验证，沿用 1.9.8 的发布证书。应用更新清单另有独立签名。
 
 在 PowerShell 中运行 `Get-FileHash -Algorithm SHA256 .\Shiguang-Share-Android.apk`，或替换为 Windows 安装包文件名。自行构建的产物使用本地签名和构建环境，摘要会有差异。
 

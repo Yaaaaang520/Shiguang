@@ -1,9 +1,9 @@
 # 从源码构建拾光分享版
 
-## 获取 1.9.8
+## 获取 2.0.0
 
 ```sh
-git clone --branch v1.9.8 https://github.com/Yaaaaang520/Shiguang.git
+git clone --branch v2.0.0 https://github.com/Yaaaaang520/Shiguang.git
 cd Shiguang
 ```
 
@@ -54,7 +54,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -Sha
 
 脚本下载 Gradle 8.14.3、Flutter 3.47.0 和固定版本的上游项目。相关缓存位于 `%LOCALAPPDATA%\ShiguangBuild\modules`。Gradle 还会从 Google Maven、Maven Central 和 Flutter 下载依赖。首次运行需要为 Android SDK 接受相应许可。构建完成后检查 `output/android` 下的 APK 和签名验证输出。
 
-- 应用 ID 为 `com.shiji.shiguang.share`，1.9.8 对应 versionCode 38，最低 API 26。
+- 应用 ID 为 `com.shiji.shiguang.share`，2.0.0 对应 versionCode 49，最低 API 26。
 - 首次构建在 `%LOCALAPPDATA%\ShiguangBuild\share-local-signing` 生成本地签名材料。签名密码通过 Windows DPAPI 保存在当前账户下。请妥善保存密钥和恢复所需的信息。
 - Android 覆盖安装要求签名一致。自行构建的 APK 与已发布的分享版使用不同签名。切换前导出备份，建议用独立测试设备验证。
 - 两端默认检查现有分享版的签名更新。`updates/public.der` 是验证公钥。维护独立发行版时请自行配置应用 ID、更新源和验证公钥，避免官方更新覆盖自己的改动。
@@ -68,6 +68,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -Sha
 ```powershell
 python -X utf8 scripts/check_release.py --assets .\downloads --seven-zip 'C:\Program Files\7-Zip\7z.exe'
 ```
+
+### 2.0.0 发布记录
+
+在独立分享版工作树构建，对应 [5bf059e](https://github.com/Yaaaaang520/Shiguang/commit/5bf059e)。使用原 npm 锁文件和 Android SDK 36。发布 APK 使用正式证书签署同一份 Gradle 输出。请用匹配标签核对应用包和组件许可。Web、Windows 和安卓页面在 Edge 隔离环境验证了墨笺导出文件的选择和异常处理、日历完成标记、设置、AI 对话和文件预览。安卓使用触摸模拟，未做真机覆盖安装。
 
 ### 1.9.8 发布记录
 
