@@ -203,7 +203,10 @@ function serveDesktop() {
     if (request.method === 'GET' && url.pathname === '/desktop.js') {
       return new Response(script, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } });
     }
-    if (request.method === 'GET' && ['/desktop/list-swipe.js', '/calendar-days.js', '/course-reader.js', '/assistant-access.js', '/assistant-actions.js', '/assistant-briefs.js'].includes(url.pathname) && !app.isPackaged) {
+    if (request.method === 'GET' && ['/desktop/list-swipe.js', '/panel-motion.js', '/calendar-days.js', '/course-reader.js', '/vendor/marked.js', '/chat-markdown.js',
+        '/assistant-access.js', '/assistant-actions.js', '/assistant-briefs.js', '/attachment-tools.js', '/profile-drawer.js', '/preview-layout.js',
+        '/assistant-memory.js', '/assistant-memory-actions.js', '/assistant-memory-trace.js', '/assistant-search.js',
+        '/vendor/fflate.js', '/sync-schedule.js', '/mojian-picker.js'].includes(url.pathname) && !app.isPackaged) {
       return new Response(read('..' + url.pathname), { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } });
     }
     return new Response('', { status: 404 });
@@ -224,6 +227,11 @@ async function start() {
   updateTray();
   tray.on('click', () => openWindow());
   const trusted = event => event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame;
+  session.defaultSession.setPermissionRequestHandler((contents, permission, reply, details) => {
+    if (contents !== win.webContents || contents.getURL() !== site + '/' || !details.isMainFrame) return reply(false);
+    return reply(['clipboard-read', 'clipboard-sanitized-write', 'notifications',
+      'fileSystem', 'local-network', 'local-network-access', 'loopback-network', 'fullscreen'].includes(permission));
+  });
   let reminderTimer;
   const reminders = [];
   remoteReminder = (kind, title, focus) => {
@@ -367,9 +375,19 @@ async function start() {
   win.webContents.on('will-navigate', (event, url) => {
     if (url !== site + '/') event.preventDefault();
   });
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    if (url === 'about:blank' && /^sg-preview-[a-f0-9-]+$/.test(frameName)) {
+      return { action: 'allow', overrideBrowserWindowOptions: {
+        width: 900, height: 800, minWidth: 350, minHeight: 360, autoHideMenuBar: true, icon,
+        webPreferences: { sandbox: true, nodeIntegration: false, contextIsolation: true, preload: '' }
+      }};
+    }
     if (!share && url === site + '/') shell.openExternal(url);
     return { action: 'deny' };
+  });
+  win.webContents.on('did-create-window', child => {
+    child.webContents.on('will-navigate', event => event.preventDefault());
+    child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   });
   win.webContents.on('page-title-updated', (event, title) => {
     event.preventDefault();

@@ -28,6 +28,12 @@ Codex Remote 使用 mobile_scanner 和 Google ML Kit Barcode Scanning 17.3.0 读
 
 ## 网页与文档处理
 
+以下组件随源码和离线应用分发。
+
+- [Marked 18.4.4](https://registry.npmjs.org/marked/-/marked-18.4.4.tgz) 用于 AI 消息排版，正文渲染和链接处理见 [chat-markdown.js](chat-markdown.js)。[本地副本](vendor/marked.js) 保留了许可头，[许可全文](LICENSES/marked-LICENSE.txt) 包含 MIT 和 Markdown 原始声明。
+- [fflate 0.8.4](https://registry.npmjs.org/fflate/-/fflate-0.8.4.tgz) 用于读取用户选定的墨笺笔记 ZIP。[UMD 副本](vendor/fflate.js) 采用原版 umd/index.js，保留 [MIT 许可](LICENSES/fflate-MIT.txt)。
+- 面板动画和同步调度由本项目实现，交互参考 Vaul、MUI SwipeableDrawer，调度参考 SWR 和 Firebase JS SDK。未打包这些框架。
+
 浏览器按需加载组件，原生构建使用 [vendor.cjs](desktop/vendor.cjs) 下载并校验本地副本。
 
 | 组件 | 版本 | 许可 |

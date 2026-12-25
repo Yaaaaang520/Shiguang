@@ -27,7 +27,20 @@ def setup_sql():
 def edition_page(*, native=True):
     page = read(root / "index.html")
     scripts = ("calendar-days.js", "course-reader.js", "desktop/list-swipe.js", "assistant-access.js",
-               "assistant-actions.js", "assistant-briefs.js")
+               "assistant-actions.js", "assistant-briefs.js",
+               "panel-motion.js",
+               "sync-schedule.js",
+               "vendor/marked.js",
+               "chat-markdown.js",
+               "attachment-tools.js",
+               "profile-drawer.js",
+               "assistant-memory.js",
+               "assistant-memory-actions.js",
+               "assistant-memory-trace.js",
+               "assistant-search.js",
+               "preview-layout.js",
+               "vendor/fflate.js",
+               "mojian-picker.js")
     for script in scripts:
         page = page.replace(f'<script src="{script}"></script>', '<script>' + read(root / script) + '</script>')
     page = page.replace("</head>", "<style>" + read(sharing / "space.css") + "</style></head>")

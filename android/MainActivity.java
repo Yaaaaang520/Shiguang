@@ -18,6 +18,7 @@ import android.view.WindowInsets;
 import android.webkit.JsResult;
 import android.webkit.CookieManager;
 import android.webkit.MimeTypeMap;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebMessage;
@@ -55,6 +56,8 @@ public final class MainActivity extends Activity {
     private Handler files;
     private WebView web;
     private ValueCallback<Uri[]> pendingChooser;
+    private PermissionRequest pendingCamera;
+    private static final int CAMERA = 8184;
     private WebMessagePort port;
     private WebMessagePort pendingSave;
     private OutputStream output;
@@ -212,6 +215,14 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
+        if (code == CAMERA && pendingCamera != null) {
+            PermissionRequest request = pendingCamera;
+            pendingCamera = null;
+            if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    && allowsCamera(request)) {
+                request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+            } else request.deny();
+        }
         if (code == 8183) reportNoticeStatus();
         if (code == 8183 && (results.length == 0 || results[0] != android.content.pm.PackageManager.PERMISSION_GRANTED)) {
             Toast.makeText(this, "请在系统设置中允许拾光通知，才能收到提醒。", Toast.LENGTH_LONG).show();
@@ -374,15 +385,49 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private boolean allowsCamera(PermissionRequest request) {
+        Uri page = Uri.parse(home);
+        Uri origin = request.getOrigin();
+        String[] resources = request.getResources();
+        return home.equals(web.getUrl()) && "https".equals(origin.getScheme())
+                && page.getAuthority().equals(origin.getAuthority())
+                && resources.length == 1 && PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resources[0]);
+    }
+
     private final class PhoneChrome extends WebChromeClient {
+        @Override public void onPermissionRequest(PermissionRequest request) {
+            if (pendingCamera != null || !allowsCamera(request)) { request.deny(); return; }
+            if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+            } else {
+                pendingCamera = request;
+                requestPermissions(new String[] { android.Manifest.permission.CAMERA }, CAMERA);
+            }
+        }
+        @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+            if (request == pendingCamera) pendingCamera = null;
+        }
+
         @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                                                    FileChooserParams params) {
             if (pendingChooser != null) pendingChooser.onReceiveValue(null);
             pendingChooser = callback;
-            Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            String[] types = params.getAcceptTypes();
+            boolean images = types != null && types.length == 1 && "image/*".equals(types[0]);
+            boolean multiple = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+            if (images && Build.VERSION.SDK_INT >= 33) {
+                Intent picker = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+                if (multiple) picker.putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX,
+                    android.provider.MediaStore.getPickImagesMaxLimit());
+                try {
+                    startActivityForResult(picker, OPEN);
+                    return true;
+                } catch (ActivityNotFoundException ignored) { /* Fall back to the system document picker. */ }
+            }
+            Intent open = new Intent(images ? Intent.ACTION_GET_CONTENT : Intent.ACTION_OPEN_DOCUMENT);
             open.addCategory(Intent.CATEGORY_OPENABLE);
-            open.setType("*/*");
-            open.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            open.setType(images ? "image/*" : "*/*");
+            open.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
             try {
                 startActivityForResult(open, OPEN);
             } catch (ActivityNotFoundException error) {
@@ -553,6 +598,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (pendingCamera != null) pendingCamera.deny();
+        pendingCamera = null;
         if (pendingChooser != null) pendingChooser.onReceiveValue(null);
         if (port != null) port.close();
         port = null;
